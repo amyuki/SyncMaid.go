@@ -34,6 +34,7 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 	var ev TaskRowEvents
 
 	row := ui.ButtonBase(c).
+		Key(p.Task.ID).
 		WidthPercent(100).
 		Padding(s.Space(2.5), s.Space(3)).
 		BorderWidth(0, 0, s.Geometry.BorderWidth, 0).
@@ -47,12 +48,6 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 		bg = s.Colors.Subtle
 	}
 	row.Background(bg)
-
-	if p.Active {
-		row.Draw(func(pPainter *ui.Painter, r ui.Rect) {
-			pPainter.Fill(ui.Rect{X: r.X, Y: r.Y, W: s.Geometry.ActiveBarWidth, H: r.H}, s.Colors.Aqua, 0)
-		})
-	}
 
 	kindText := "SYNC"
 	kindTone := kit.ToneNeutral
@@ -76,6 +71,17 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 	}
 
 	row.Children(func() {
+		if p.Active {
+			ui.Box(c).
+				Key("active-indicator").
+				Absolute().
+				Left(0).
+				Top(0).
+				Bottom(0).
+				Width(s.Geometry.ActiveBarWidth).
+				Background(s.Colors.Aqua).
+				Transition(s.Motion.ActiveBarMatch("task-list"))
+		}
 		ui.Column(c).WidthPercent(100).Gap(s.Space(1.25)).Children(func() {
 			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.Space(1.5)).Children(func() {
 				ui.Row(c).Grow(1).Basis(0).AlignItems(ui.Center).Gap(s.Space(1.5)).Children(func() {

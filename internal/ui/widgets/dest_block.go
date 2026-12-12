@@ -59,6 +59,7 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 		Border(s.Geometry.BorderWidth, s.Colors.BorderHairline).
 		Radius(s.Geometry.RadiusMD).
 		Clip().
+		Transition(s.Motion.LayoutShift).
 		Children(func() {
 			// Header (Summary bar + edit/reorder/delete actions)
 			ui.Row(c).

@@ -20,25 +20,28 @@ func renderWorkbenchView(c *ui.Context, s *theme.Spec, st *state.AppState, act A
 		listW = 228
 	}
 
-	if st.DryRun.Active {
-		// Collapse left task list to reclaim width; split editor + live dry-run preview.
-		if w >= 1080 {
-			ui.Row(c).WidthPercent(100).Grow(1).Basis(0).Children(func() {
-				renderTaskEditorColumn(c, s, st, act, w*0.55)
-				renderDryRunPanel(c, s, st, act, true)
-			})
-		} else {
-			ui.Column(c).WidthPercent(100).Grow(1).Basis(0).Children(func() {
-				renderTaskEditorColumn(c, s, st, act, w)
-				renderDryRunPanel(c, s, st, act, false)
-			})
-		}
+	if st.DryRun.Active && w < 1080 {
+		// Collapse left task list to reclaim width; stack editor + live dry-run preview on narrow windows.
+		ui.Column(c).Key("workbench-split-narrow").WidthPercent(100).Grow(1).Basis(0).Clip().Children(func() {
+			renderTaskEditorColumn(c, s, st, act, w)
+			renderDryRunPanel(c, s, st, act, false)
+		})
 		return
 	}
 
-	ui.Row(c).WidthPercent(100).Grow(1).Basis(0).Children(func() {
-		renderTaskListColumn(c, s, st, act, listW)
-		renderTaskEditorColumn(c, s, st, act, w)
+	editorW := w
+	if st.DryRun.Active {
+		editorW = w * 0.55
+	}
+
+	ui.Row(c).Key("workbench-split").WidthPercent(100).Grow(1).Basis(0).Clip().Children(func() {
+		if !st.DryRun.Active {
+			renderTaskListColumn(c, s, st, act, listW)
+		}
+		renderTaskEditorColumn(c, s, st, act, editorW)
+		if st.DryRun.Active {
+			renderDryRunPanel(c, s, st, act, true)
+		}
 	})
 }
 
@@ -49,11 +52,13 @@ func renderTaskListColumn(c *ui.Context, s *theme.Spec, st *state.AppState, act 
 	}
 
 	ui.Column(c).
+		Key("task-list-col").
 		Width(width).
 		HeightPercent(100).
 		Background(s.Colors.Surface).
 		BorderWidth(0, s.Geometry.BorderWidth, 0, 0).
 		BorderColor(s.Colors.BorderHairline).
+		Transition(s.Motion.PaneSlideLeft).
 		Children(func() {
 			ui.Row(c).
 				WidthPercent(100).
@@ -113,7 +118,7 @@ func renderTaskListColumn(c *ui.Context, s *theme.Spec, st *state.AppState, act 
 }
 
 func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions, winW float32) {
-	ui.Scroll(c).Grow(1).Basis(0).HeightPercent(100).Children(func() {
+	ui.Scroll(c).Key("task-editor-col").Grow(1).Basis(0).HeightPercent(100).Transition(s.Motion.PaneGlide).Children(func() {
 		ui.Column(c).
 			WidthPercent(100).
 			Padding(s.Space(4), s.Space(5)).
@@ -243,15 +248,19 @@ func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, ac
 
 				// Basic Info Summary OR In-place Task Info Editor
 				showTaskEditor := (st.EditingTaskInfo || d.IsNew) && !running && !d.HasUnknownFields
-				if showTaskEditor {
-					renderTaskInfoEditorCard(c, s, d, winW, act)
-				} else {
-					renderTaskBasicSummary(c, s, d, act.tr)
-				}
+				ui.Column(c).Key("task-info-slot").WidthPercent(100).Clip().Transition(s.Motion.LayoutShift).Children(func() {
+					if showTaskEditor {
+						renderTaskInfoEditorCard(c, s, d, winW, act)
+					} else {
+						renderTaskBasicSummary(c, s, d, act.tr)
+					}
+				})
 
 				// Clickable Last Run Result Strip
 				if !d.IsNew {
-					renderLastRunStrip(c, s, st, d.ID, act)
+					ui.Box(c).Key("last-run-slot").WidthPercent(100).Transition(s.Motion.LayoutShift).Children(func() {
+						renderLastRunStrip(c, s, st, d.ID, act)
+					})
 				}
 
 				// Destinations Header
@@ -274,7 +283,7 @@ func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, ac
 							act.OnDraftChanged()
 						}
 					}
-				})
+				}).Key("dests-header").Transition(s.Motion.LayoutShift)
 
 				if len(d.Destinations) == 0 {
 					kit.Strip(c, s, kit.ToneNeutral, func() {
@@ -282,7 +291,7 @@ func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, ac
 							Font(s.FontSans).
 							FontSize(12).
 							TextColor(s.Colors.TextSecondary)
-					}, nil)
+					}, nil).Key("dests-empty").Transition(s.Motion.LayoutShift)
 				}
 
 				for i := 0; i < len(d.Destinations); i++ {
@@ -346,11 +355,13 @@ func renderTaskBasicSummary(c *ui.Context, s *theme.Spec, d *state.TaskDraft, T 
 	destSummary := fmt.Sprintf("%d %s", len(d.Destinations), T("目标"))
 
 	ui.Row(c).
+		Key("task-info-summary").
 		WidthPercent(100).
 		Background(s.Colors.Surface).
 		Border(s.Geometry.BorderWidth, s.Colors.BorderHairline).
 		Radius(s.Geometry.RadiusMD).
 		Clip().
+		Transition(s.Motion.PanelCollapse).
 		Children(func() {
 			summaryCell(c, s, T("源目录"), src, 2, true)
 			summaryCell(c, s, T("触发方式"), trigText, 1, false)

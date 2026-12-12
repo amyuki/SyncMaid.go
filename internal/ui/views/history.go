@@ -191,22 +191,19 @@ func renderHistoryView(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 func renderHistoryRow(c *ui.Context, s *theme.Spec, entry state.HistoryEntry, active bool, T func(string) string, onClick func()) {
 	rec := entry.Record
 	btn := ui.ButtonBase(c).
+		Key(rec.ID).
 		WidthPercent(100).
 		Padding(s.Space(2.5), s.Space(3)).
 		BorderWidth(0, 0, s.Geometry.BorderWidth, 0).
 		BorderColor(s.Colors.BorderHairline).
 		Cursor(ui.CursorPointer).
+		Transition(s.Motion.ColorHover).
 		Label(rec.Name)
 	bg := s.Colors.Surface
 	if active || btn.Hovered() {
 		bg = s.Colors.Subtle
 	}
 	btn.Background(bg)
-	if active {
-		btn.Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: s.Geometry.ActiveBarWidth, H: r.H}, s.Colors.Aqua, 0)
-		})
-	}
 
 	dur := "—"
 	if !rec.Ended.IsZero() && !rec.Started.IsZero() && rec.Ended.After(rec.Started) {
@@ -214,6 +211,17 @@ func renderHistoryRow(c *ui.Context, s *theme.Spec, entry state.HistoryEntry, ac
 	}
 
 	btn.Children(func() {
+		if active {
+			ui.Box(c).
+				Key("active-indicator").
+				Absolute().
+				Left(0).
+				Top(0).
+				Bottom(0).
+				Width(s.Geometry.ActiveBarWidth).
+				Background(s.Colors.Aqua).
+				Transition(s.Motion.ActiveBarMatch("history-list"))
+		}
 		ui.Column(c).WidthPercent(100).Gap(s.Space(1)).Children(func() {
 			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.Space(1.5)).Children(func() {
 				ui.Row(c).Grow(1).Basis(0).AlignItems(ui.Center).Gap(s.Space(1.5)).Children(func() {

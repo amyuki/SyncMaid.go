@@ -27,4 +27,10 @@ func TestThemePresetsOrthogonal(t *testing.T) {
 	if lightSharp.Motion.ColorHover.Duration <= 0 || lightSharp.Motion.PanelCollapse.Duration <= 0 {
 		t.Fatalf("expected initialized Swiss motion tokens, got %+v", lightSharp.Motion)
 	}
+	if lightSharp.Motion.LayoutShift.Duration <= 0 || lightSharp.Motion.PaneSlideLeft.Duration <= 0 {
+		t.Fatalf("expected initialized layout/pane motion tokens, got %+v", lightSharp.Motion)
+	}
+	if lightSharp.Motion.ActiveBarMatch("task-list").Match == nil {
+		t.Fatalf("expected matched-geometry key for sidebar active bar")
+	}
 }
