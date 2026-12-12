@@ -3,6 +3,7 @@ package widgets
 import (
 	"fmt"
 
+	"syncmaid/internal/appcore"
 	"syncmaid/internal/taskconfig"
 	"syncmaid/internal/ui/kit"
 	"syncmaid/internal/ui/state"
@@ -13,6 +14,7 @@ import (
 
 // DestEvents reports action requests triggered inside DestinationBlock.
 type DestEvents struct {
+	ToggleEdit   bool
 	MoveUp       bool
 	MoveDown     bool
 	Duplicate    bool
@@ -22,14 +24,15 @@ type DestEvents struct {
 	Changed      bool
 }
 
-// DestinationBlock renders one ordered destination card (Add-only / Mirror / Move).
-func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind taskconfig.TaskKind, dd *state.DestDraft, T func(string) string) DestEvents {
+// DestinationBlock renders one ordered destination card in either collapsed summary mode
+// or expanded in-place editor mode.
+func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind taskconfig.TaskKind, dd *state.DestDraft, expanded bool, canEdit bool, T func(string) string) DestEvents {
 	var ev DestEvents
 	if dd == nil {
 		return ev
 	}
 
-	stratLabel := string(dd.Strategy)
+	stratLabel := "ADD-ONLY"
 	stratTone := kit.ToneAqua
 	switch dd.Strategy {
 	case taskconfig.Mirror:
@@ -38,8 +41,15 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 	case taskconfig.Move:
 		stratLabel = "MOVE"
 		stratTone = kit.ToneMove
-	default:
-		stratLabel = "ADD-ONLY"
+	}
+
+	showEditor := expanded && canEdit
+
+	headBg := s.Colors.Surface
+	headBorderB := float32(0)
+	if showEditor {
+		headBg = s.Colors.Subtle
+		headBorderB = s.Geometry.BorderWidth
 	}
 
 	ui.Column(c).
@@ -49,12 +59,12 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 		Radius(s.Geometry.RadiusMD).
 		Clip().
 		Children(func() {
-			// Header
+			// Header (Summary bar + edit/reorder/delete actions)
 			ui.Row(c).
 				WidthPercent(100).
 				Padding(s.Space(2), s.Space(3)).
-				Background(s.Colors.Subtle).
-				BorderWidth(0, 0, s.Geometry.BorderWidth, 0).
+				Background(headBg).
+				BorderWidth(0, 0, headBorderB, 0).
 				BorderColor(s.Colors.BorderHairline).
 				AlignItems(ui.Center).
 				Justify(ui.SpaceBetween).
@@ -63,7 +73,7 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 					ui.Row(c).AlignItems(ui.Center).Gap(s.Space(2)).Grow(1).Basis(0).Children(func() {
 						ui.Row(c).
 							Padding(2, 6).
-							Background(s.Colors.Surface).
+							Background(s.Colors.Canvas).
 							Border(s.Geometry.BorderWidth, s.Colors.BorderHairline).
 							Radius(s.Geometry.RadiusSM).
 							Children(func() {
@@ -91,41 +101,62 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 						if dd.Strategy == taskconfig.Mirror && dd.RecycleSupportChecked && !dd.RecycleSupported {
 							kit.Tag(c, s, T("卷不支持回收站"), kit.ToneWarn, false)
 						}
+						if !showEditor {
+							ui.Text(c, destSummaryText(dd, T)).
+								Font(s.FontMono).
+								FontSize(11).
+								TextColor(s.Colors.TextMuted).
+								SingleLine().
+								TruncateMiddle().
+								Grow(1).
+								Basis(0)
+						}
 					})
 					ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.Space(1)).Children(func() {
 						if dd.RegexNeedsReview {
-							if kit.Button(c, s, T("复核正则"), kit.BtnSecondary, kit.ButtonOpts{Small: true}).Clicked() {
+							if kit.Button(c, s, T("复核正则"), kit.BtnSecondary, kit.ButtonOpts{Small: true, Disabled: !canEdit}).Clicked() {
 								ev.OpenRegex = true
 							}
 						}
-						if kit.Button(c, s, "↑", kit.BtnGhost, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: dd.HasUnknownFields || idx == 0, Label: "Move Up"}).Clicked() {
+						editLabel := T("编辑")
+						if showEditor {
+							editLabel = T("收起")
+						}
+						if kit.Button(c, s, editLabel, kit.BtnSecondary, kit.ButtonOpts{Small: true, Disabled: !canEdit}).Clicked() {
+							ev.ToggleEdit = true
+						}
+						if kit.Button(c, s, "↑", kit.BtnGhost, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: !canEdit || idx == 0, Label: "Move Up"}).Clicked() {
 							ev.MoveUp = true
 						}
-						if kit.Button(c, s, "↓", kit.BtnGhost, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: dd.HasUnknownFields || idx >= total-1, Label: "Move Down"}).Clicked() {
+						if kit.Button(c, s, "↓", kit.BtnGhost, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: !canEdit || idx >= total-1, Label: "Move Down"}).Clicked() {
 							ev.MoveDown = true
 						}
-						if kit.Button(c, s, "⧉", kit.BtnGhost, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: dd.HasUnknownFields, Label: "Duplicate"}).Clicked() {
+						if kit.Button(c, s, "⧉", kit.BtnGhost, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: !canEdit, Label: "Duplicate"}).Clicked() {
 							ev.Duplicate = true
 						}
-						if kit.Button(c, s, "✕", kit.BtnDangerOutline, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: dd.HasUnknownFields, Label: "Remove"}).Clicked() {
+						if kit.Button(c, s, "✕", kit.BtnDangerOutline, kit.ButtonOpts{Small: true, IconOnly: true, Disabled: !canEdit, Label: "Remove"}).Clicked() {
 							ev.Remove = true
 						}
 					})
 				})
 
-			// Body
+			if !showEditor {
+				return
+			}
+
+			// Expanded In-Place Editor Body
 			ui.Column(c).WidthPercent(100).Padding(s.Space(3)).Gap(s.Space(2.5)).Children(func() {
 				// Row 1: Dest name & Target path
 				ui.Row(c).WidthPercent(100).Gap(s.Space(2.5)).AlignItems(ui.End).Children(func() {
 					ui.Column(c).Width(180).Gap(s.Space(1)).Children(func() {
 						kit.FieldLabel(c, s, T("目标名称"), "", "")
-						if kit.TextInput(c, s, &dd.Name, kit.InputOpts{ReadOnly: dd.HasUnknownFields}).Changed() {
+						if kit.TextInput(c, s, &dd.Name, kit.InputOpts{ReadOnly: !canEdit}).Changed() {
 							ev.Changed = true
 						}
 					})
 					ui.Column(c).Grow(1).Basis(0).Gap(s.Space(1)).Children(func() {
 						kit.FieldLabel(c, s, T("目标目录路径"), "", "")
-						in, btn := kit.PathInput(c, s, &dd.TargetPath, T("浏览…"), dd.HasUnknownFields, false)
+						in, btn := kit.PathInput(c, s, &dd.TargetPath, T("浏览…"), !canEdit, false)
 						if in.Changed() {
 							ev.Changed = true
 						}
@@ -144,8 +175,8 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 						}
 						ui.Column(c).Gap(s.Space(1)).Children(func() {
 							kit.FieldLabel(c, s, T("同步策略"), "", "")
-							seg := kit.Segmented(c, s, &stratIdx, []string{"Add-only", "Mirror"}, false, dd.HasUnknownFields, dd.HasUnknownFields)
-							if seg.Changed() && !dd.HasUnknownFields {
+							seg := kit.Segmented(c, s, &stratIdx, []string{"Add-only", "Mirror"}, false, !canEdit, !canEdit)
+							if seg.Changed() && canEdit {
 								if stratIdx == 1 {
 									dd.Strategy = taskconfig.Mirror
 								} else {
@@ -210,11 +241,39 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 							TextColor(s.Colors.TextSecondary)
 					}, nil)
 				} else {
-					if FilterTree(c, s, &dd.Filter, dd.HasUnknownFields, T) {
+					if FilterTree(c, s, &dd.Filter, !canEdit, T) {
 						ev.Changed = true
 					}
 				}
 			})
 		})
 	return ev
+}
+
+func destSummaryText(dd *state.DestDraft, T func(string) string) string {
+	path := dd.TargetPath
+	if path == "" {
+		path = "—"
+	}
+	filterDesc := T("全部文件")
+	switch dd.Filter.Mode {
+	case appcore.FilterNone:
+		filterDesc = T("空规则")
+	case appcore.FilterReadOnly:
+		filterDesc = T("只读规则")
+	case appcore.FilterGrouped:
+		rows := 0
+		for _, g := range dd.Filter.Groups {
+			rows += len(g.Rows)
+		}
+		filterDesc = fmt.Sprintf("%d %s", rows, T("条规则"))
+	}
+	if dd.Strategy == taskconfig.Mirror {
+		mode := T("回收站")
+		if dd.DeleteMode == taskconfig.Permanent {
+			mode = T("永久删除")
+		}
+		return fmt.Sprintf("%s · %s · %s%%", path, mode, dd.ThresholdPct)
+	}
+	return fmt.Sprintf("%s · %s", path, filterDesc)
 }

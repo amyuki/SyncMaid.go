@@ -7,6 +7,7 @@ import (
 	"syncmaid/internal/ui/kit"
 	"syncmaid/internal/ui/state"
 	"syncmaid/internal/ui/theme"
+	"syncmaid/internal/ui/widgets"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -17,6 +18,7 @@ func renderTopologyView(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 		tasks = st.Library.Tasks
 	}
 	graph := state.BuildTopology(tasks)
+	layers, edges := state.BuildTopologyLayers(tasks)
 
 	ui.Scroll(c).WidthPercent(100).HeightPercent(100).Children(func() {
 		ui.Column(c).WidthPercent(100).Padding(s.Space(4), s.Space(5)).Gap(s.Space(3.5)).Children(func() {
@@ -27,6 +29,20 @@ func renderTopologyView(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 					kit.Tag(c, s, fmt.Sprintf("%s %d", act.tr("级联链路"), len(graph.Cascades)), kit.ToneMove, false)
 				}
 			})
+
+			// Visual relationship graph (click node -> navigate & select task)
+			if len(layers) > 0 {
+				kit.Card(c, s, act.tr("任务关系视图（点击节点跳转任务）"), fmt.Sprintf("%d LAYERS · %d LINKS", len(layers), len(edges)), func() {
+					if clickedID := widgets.TopologyGraph(c, s, layers, edges, act.tr); clickedID != "" {
+						if act.OnNavigate != nil {
+							act.OnNavigate(state.NavTasks)
+						}
+						if act.OnSelectTask != nil {
+							act.OnSelectTask(clickedID)
+						}
+					}
+				})
+			}
 
 			for _, ch := range graph.Cascades {
 				chain := ch

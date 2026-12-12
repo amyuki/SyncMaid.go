@@ -11,13 +11,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TaskRowProps supplies display data and action flags for a single task list row.
+// TaskRowProps supplies display data for a single task list row.
 type TaskRowProps struct {
 	Task        taskconfig.Task
 	Active      bool
 	Dirty       bool
 	Running     bool
-	DisableRun  bool
 	LastOutcome appcore.OutcomeState
 	LastTime    string
 	HasLastRun  bool
@@ -28,10 +27,9 @@ type TaskRowProps struct {
 // TaskRowEvents captures user interactions triggered inside a TaskRow.
 type TaskRowEvents struct {
 	Selected bool
-	RunClick bool
 }
 
-// TaskRow renders a Swiss task list row with a 3px Aqua Splash active left edge and quick run trigger.
+// TaskRow renders a Swiss task list row with a 3px Aqua Splash active left edge.
 func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 	var ev TaskRowEvents
 
@@ -44,9 +42,7 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 		Label(p.Task.Name)
 
 	bg := s.Colors.Surface
-	if p.Active {
-		bg = s.Colors.Subtle
-	} else if row.Hovered() {
+	if p.Active || row.Hovered() {
 		bg = s.Colors.Subtle
 	}
 	row.Background(bg)
@@ -78,7 +74,6 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 		}
 	}
 
-	var runBtn ui.Element
 	row.Children(func() {
 		ui.Column(c).WidthPercent(100).Gap(s.Space(1.25)).Children(func() {
 			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.Space(1.5)).Children(func() {
@@ -94,15 +89,7 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 						SingleLine().
 						Ellipsis("…")
 				})
-				ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.Space(1.25)).Children(func() {
-					kit.Tag(c, s, kindText, kindTone, false)
-					runBtn = kit.Button(c, s, "▶", kit.BtnSecondary, kit.ButtonOpts{
-						Small:    true,
-						IconOnly: true,
-						Disabled: p.DisableRun,
-						Label:    "Run " + p.Task.Name,
-					})
-				})
+				kit.Tag(c, s, kindText, kindTone, false)
 			})
 			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.Space(1.5)).Children(func() {
 				meta := fmt.Sprintf("%s · %d %s", p.TriggerText, len(p.Task.Destinations), p.T("目标"))
@@ -131,9 +118,7 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 		})
 	})
 
-	if runBtn.Clicked() {
-		ev.RunClick = true
-	} else if row.Clicked() {
+	if row.Clicked() {
 		ev.Selected = true
 	}
 	return ev

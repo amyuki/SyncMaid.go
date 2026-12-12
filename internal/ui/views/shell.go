@@ -106,27 +106,11 @@ func renderTitleBar(c *ui.Context, s *theme.Spec, st *state.AppState, act Action
 						act.OnToggleAutoTrigger(!autoServing)
 					}
 
-					themeLbl := act.tr("浅色")
-					if st.ThemeDark {
-						themeLbl = act.tr("暗色")
-					}
-					if kit.Button(c, s, themeLbl, kit.BtnGhost, kit.ButtonOpts{Small: true}).Clicked() && act.OnToggleTheme != nil {
-						act.OnToggleTheme()
-					}
-
-					geomLbl := "0px"
-					if st.GeometryModern {
-						geomLbl = "4px"
-					}
-					if kit.Button(c, s, geomLbl, kit.BtnGhost, kit.ButtonOpts{Small: true}).Clicked() && act.OnToggleGeometry != nil {
-						act.OnToggleGeometry()
-					}
-
 					taskCount := 0
 					if st.Library != nil {
 						taskCount = len(st.Library.Tasks)
 					}
-					if kit.Button(c, s, act.tr("全部运行"), kit.BtnSecondary, kit.ButtonOpts{
+					if kit.Button(c, s, act.tr("全部运行"), kit.BtnPrimary, kit.ButtonOpts{
 						Small:    true,
 						Disabled: taskCount == 0 || st.IsLiveRunning() || st.LoadErr != nil,
 					}).Clicked() && act.OnRunAll != nil {

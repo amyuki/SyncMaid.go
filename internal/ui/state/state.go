@@ -84,6 +84,8 @@ type AppState struct {
 	ActiveNav          NavSection
 	SelectedTaskID     taskconfig.ID
 	Draft              *TaskDraft
+	EditingTaskInfo    bool
+	EditingDestID      taskconfig.ID
 	DryRun             DryRunState
 	HistoryFilter      HistoryFilterState
 	MilestonesExpanded bool
@@ -127,6 +129,8 @@ func (s *AppState) SelectTask(id taskconfig.ID) bool {
 // ForceSelectTask switches to task id immediately, discarding any unsaved Draft.
 func (s *AppState) ForceSelectTask(id taskconfig.ID) bool {
 	s.SelectedTaskID = id
+	s.EditingTaskInfo = false
+	s.EditingDestID = ""
 	if s.Library == nil || id == "" {
 		s.Draft = nil
 		return true
@@ -151,8 +155,16 @@ func (s *AppState) StartNewTaskDraft() bool {
 	}
 	s.SelectedTaskID = ""
 	s.Draft = NewEmptyTaskDraft()
+	s.EditingTaskInfo = true
+	s.EditingDestID = ""
 	s.ActiveNav = NavTasks
 	return true
+}
+
+// ExitEditMode closes any open in-place task/destination editors (e.g. when a run begins).
+func (s *AppState) ExitEditMode() {
+	s.EditingTaskInfo = false
+	s.EditingDestID = ""
 }
 
 // IsLiveRunning reports whether any task execution is currently active.

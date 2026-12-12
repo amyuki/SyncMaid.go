@@ -281,8 +281,28 @@ func (ctrl *Controller) actions() views.Actions {
 			ctrl.rebuildSchedulers()
 		},
 		OnNewTask: func() {
+			if ctrl.st.IsLiveRunning() {
+				ctrl.setToast(ctrl.t("任务运行中，已锁定任务与目标编辑及保存。"), false, true)
+				return
+			}
 			ctrl.st.DryRun.Active = false
 			ctrl.st.StartNewTaskDraft()
+		},
+		OnToggleEditTask: func() {
+			if ctrl.st.IsLiveRunning() {
+				return
+			}
+			ctrl.st.EditingTaskInfo = !ctrl.st.EditingTaskInfo
+		},
+		OnToggleEditDest: func(destID taskconfig.ID) {
+			if ctrl.st.IsLiveRunning() {
+				return
+			}
+			if ctrl.st.EditingDestID == destID {
+				ctrl.st.EditingDestID = ""
+			} else {
+				ctrl.st.EditingDestID = destID
+			}
 		},
 		OnSaveDraft:    func() { ctrl.saveDraft() },
 		OnDiscardDraft: func() { ctrl.st.ForceSelectTask(ctrl.st.SelectedTaskID); ctrl.rebuildSchedulers() },
@@ -331,6 +351,12 @@ func (ctrl *Controller) actions() views.Actions {
 		OnJumpToHistory: func(taskID, destID taskconfig.ID) {
 			ctrl.st.HistoryFilter.TaskID = taskID
 			ctrl.st.HistoryFilter.HighlightDest = destID
+			ctrl.st.ActiveNav = state.NavHistory
+		},
+		OnJumpToHistoryRun: func(taskID, runID taskconfig.ID) {
+			ctrl.st.HistoryFilter.TaskID = taskID
+			ctrl.st.HistoryFilter.HighlightDest = ""
+			ctrl.st.HistoryFilter.SelectedRunID = runID
 			ctrl.st.ActiveNav = state.NavHistory
 		},
 		OnSaveSettings: func() {
@@ -389,6 +415,10 @@ func (ctrl *Controller) actions() views.Actions {
 }
 
 func (ctrl *Controller) saveDraft() bool {
+	if ctrl.st.IsLiveRunning() {
+		ctrl.setToast(ctrl.t("任务运行中，已锁定任务与目标编辑及保存。"), false, true)
+		return false
+	}
 	if ctrl.st.Draft == nil || ctrl.st.Library == nil {
 		return false
 	}
@@ -739,6 +769,7 @@ func (ctrl *Controller) executeOneRun(ctx context.Context, job queuedRun, batchI
 		lastPush = n
 		snap := tracker.Snapshot(n)
 		ctrl.dispatch(func() {
+			ctrl.st.ExitEditMode()
 			ctrl.st.LiveRun = &snap
 		})
 	}

@@ -102,6 +102,26 @@ func TestBuildTopologyDetectsCascade(t *testing.T) {
 	if g.Rows[0].CascadeRole != "upstream" || g.Rows[1].CascadeRole != "downstream" {
 		t.Fatalf("unexpected row roles: %s / %s", g.Rows[0].CascadeRole, g.Rows[1].CascadeRole)
 	}
+
+	layers, edges := BuildTopologyLayers(tasks)
+	if len(layers) != 2 || len(edges) != 1 {
+		t.Fatalf("expected 2 layers and 1 edge, got %d layers and %d edges", len(layers), len(edges))
+	}
+	if layers[0][0].TaskID != "t1" || layers[1][0].TaskID != "t2" {
+		t.Fatalf("unexpected layer assignment: %+v", layers)
+	}
+}
+
+func TestEditModeTransitions(t *testing.T) {
+	s := NewAppState(`D:\Data`, "v0.2.0")
+	if !s.StartNewTaskDraft() || !s.EditingTaskInfo {
+		t.Fatalf("expected StartNewTaskDraft to open EditingTaskInfo")
+	}
+	s.EditingDestID = "d1"
+	s.ExitEditMode()
+	if s.EditingTaskInfo || s.EditingDestID != "" {
+		t.Fatalf("expected ExitEditMode to clear all in-place edit flags")
+	}
 }
 
 func TestFilteredHistory(t *testing.T) {

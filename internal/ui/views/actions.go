@@ -21,6 +21,8 @@ type Actions struct {
 	OnNavigate        func(nav state.NavSection)
 	OnSelectTask      func(id taskconfig.ID)
 	OnNewTask         func()
+	OnToggleEditTask  func()
+	OnToggleEditDest  func(destID taskconfig.ID)
 	OnSaveDraft       func()
 	OnDiscardDraft    func()
 	OnRequestDelete   func(kind state.DeleteTargetKind, id taskconfig.ID, idx int, name string)
@@ -40,9 +42,10 @@ type Actions struct {
 	OnToggleExtChip     func(ext string)
 
 	// History & Diagnostics
-	OnRefreshHistory  func()
-	OnOpenHistoryFile func()
-	OnJumpToHistory   func(taskID, destID taskconfig.ID)
+	OnRefreshHistory   func()
+	OnOpenHistoryFile  func()
+	OnJumpToHistory    func(taskID, destID taskconfig.ID)
+	OnJumpToHistoryRun func(taskID, runID taskconfig.ID)
 
 	// Settings & Legacy Migration
 	OnSaveSettings        func()
