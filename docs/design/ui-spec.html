@@ -1762,60 +1762,83 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
     <!-- PLATE 03: DRY-RUN SOURCE PREVIEW -->
     <div class="plate">
       <div class="plate-caption">
-        <div class="plate-title"><span class="tag tag-aqua">PLATE 03</span>源目录过滤预览（Read-Only Dry-Run &amp; Move First-Match Routing）</div>
-        <span class="mono" style="font-size:11px;color:var(--text-muted);">Interactive Extension Chips · Instant In-Memory Filter Evaluation</span>
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 03</span>源目录过滤预览（联动分栏 · 收起任务列表实时调试规则）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Collapsed Task List · Split Live Filter Editor &amp; Snapshot Evaluator</span>
       </div>
       <div class="win-frame">
         <div class="win-titlebar">
-          <div class="win-title-left"><span class="spec-brand-mark"></span><span>源目录预览 // 下载目录归档</span><span class="tag tag-move">MOVE 首匹配路由</span></div>
+          <div class="win-title-left"><span class="spec-brand-mark"></span><span>SyncMaid</span><span class="tag tag-move">MOVE 首匹配路由</span></div>
           <div class="win-title-right">
-            <button class="btn btn-sm btn-secondary">重新扫描</button>
-            <button class="btn btn-sm btn-primary">返回编辑</button>
+            <button class="btn btn-sm btn-primary">全部运行</button>
+            <div class="win-caption-btns"><button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button></div>
           </div>
         </div>
-        <div class="app-main" style="background:var(--bg-canvas);">
-          <div class="metric-grid">
-            <div class="metric-cell"><span class="metric-k">扫描文件总数</span><span class="metric-v">4,812</span></div>
-            <div class="metric-cell"><span class="metric-k">总目录 / 总大小</span><span class="metric-v">318 · 18.4 GB</span></div>
-            <div class="metric-cell"><span class="metric-k">命中任意目标</span><span class="metric-v" style="color:var(--success);">4,105</span></div>
-            <div class="metric-cell"><span class="metric-k">Move 竞争文件
-              <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
-                <span class="help-popover"><strong>Move 竞争文件</strong>同时被多个目标规则命中的文件，实际执行时仅由序号最靠前的目标独占。</span>
-              </span>
-            </span><span class="metric-v" style="color:var(--accent-move);">46</span></div>
-          </div>
-
-          <div class="row" style="justify-content:space-between;">
-            <div class="row">
-              <span class="mono" style="font-size:11px;color:var(--text-muted);">高频扩展名（点击快捷加入过滤）：</span>
-              <button class="chip is-active">.pdf (1,240)</button>
-              <button class="chip is-active">.zip (812)</button>
-              <button class="chip">.exe (194)</button>
-              <button class="chip">.dmg (42)</button>
-              <button class="chip">.tmp (18)</button>
+        <div class="app-shell-2col">
+          <aside class="app-rail">
+            <div class="app-rail-group">
+              <button class="rail-item is-active"><span style="font-size:14px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item"><span style="font-size:14px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item"><span style="font-size:14px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
             </div>
-            <input class="input mono" style="width:240px;" placeholder="在快照中搜索相对路径…" value="invoice" />
+            <div class="app-rail-group"><button class="rail-item"><span style="font-size:14px;">⚙</span><span style="font-size:9px;">设置</span></button></div>
+          </aside>
+          <div style="display:grid;grid-template-columns:1.05fr 0.95fr;min-width:0;">
+            <!-- Left Split: Active Task & Filter Editor -->
+            <div class="app-main" style="border-right:1px solid var(--border-hairline);">
+              <div class="section-bar">
+                <div class="row-nowrap"><strong style="font-size:14px;">下载目录归档</strong><span class="tag tag-move">MOVE</span></div>
+                <div class="row-nowrap"><button class="btn btn-sm btn-secondary">关闭预览</button><button class="btn btn-sm btn-primary">▶ 运行</button></div>
+              </div>
+              <div class="dest-block">
+                <div class="dest-head">
+                  <div class="row-nowrap"><span class="dest-idx">01</span><strong style="font-size:12px;">财务票据 PDF</strong><span class="tag tag-move">MOVE</span></div>
+                  <button class="btn btn-sm btn-secondary">收起</button>
+                </div>
+                <div class="dest-body">
+                  <div class="filter-group">
+                    <div class="filter-rule">
+                      <button class="not-btn">NOT</button>
+                      <select class="select" style="height:26px;font-size:11px;"><option>扩展名</option></select>
+                      <input class="input mono" style="height:26px;" value="pdf" />
+                      <button class="btn btn-ghost btn-icon-sm">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Right Split: Live Dry-Run Preview Panel -->
+            <div class="app-main" style="background:var(--bg-canvas);">
+              <div class="section-bar">
+                <strong style="font-size:13px;">扫描预览 · 实时计算</strong>
+                <div class="row-nowrap">
+                  <button class="btn btn-sm btn-secondary">重新扫描</button>
+                  <button class="btn btn-sm btn-ghost">关闭预览</button>
+                </div>
+              </div>
+              <div class="metric-grid" style="grid-template-columns:repeat(2,1fr);">
+                <div class="metric-cell" style="border-bottom:1px solid var(--border-hairline);"><span class="metric-k">扫描文件总数</span><span class="metric-v">4,812</span></div>
+                <div class="metric-cell" style="border-bottom:1px solid var(--border-hairline);border-right:none;"><span class="metric-k">总目录 / 总大小</span><span class="metric-v">318 · 18.4 GB</span></div>
+                <div class="metric-cell"><span class="metric-k">命中任意目标</span><span class="metric-v" style="color:var(--success);">4,105</span></div>
+                <div class="metric-cell"><span class="metric-k">Move 竞争文件</span><span class="metric-v" style="color:var(--accent-move);">46</span></div>
+              </div>
+              <div class="row">
+                <button class="chip is-active">.pdf (1,240)</button>
+                <button class="chip is-active">.zip (812)</button>
+                <button class="chip">.exe (194)</button>
+              </div>
+              <input class="input mono" placeholder="在快照中搜索相对路径…" value="invoice" />
+              <table class="swiss-table">
+                <thead>
+                  <tr><th>#</th><th>目标名称</th><th class="num-col">归属</th><th>样本路径</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="is-selected"><td class="mono">01</td><td><strong>财务票据 PDF</strong></td><td class="num-col">1,240</td><td class="mono" style="font-size:11px;">2026/Q4/Invoice_1042.pdf</td></tr>
+                  <tr><td class="mono">02</td><td><strong>安装包与压缩包</strong></td><td class="num-col">960</td><td class="mono" style="font-size:11px;">Tools/SyncMaid_v0.2.zip</td></tr>
+                  <tr><td class="mono">—</td><td style="color:var(--text-muted);">未命中</td><td class="num-col">707</td><td class="mono" style="font-size:11px;color:var(--text-muted);">notes.txt</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-
-          <table class="swiss-table">
-            <thead>
-              <tr><th>路由顺序</th><th>目标名称</th><th class="num-col">最终归属</th><th class="num-col">被前序抢占</th><th>命中样本路径（最多 8 条）</th></tr>
-            </thead>
-            <tbody>
-              <tr class="is-selected">
-                <td class="mono">01</td><td><strong>财务票据 PDF</strong></td><td class="num-col">1,240</td><td class="num-col">0</td>
-                <td class="mono" style="font-size:11px;">2026/Q4/Invoice_1042.pdf, 2026/Q4/Invoice_1043.pdf …</td>
-              </tr>
-              <tr>
-                <td class="mono">02</td><td><strong>安装包与压缩包</strong></td><td class="num-col">960</td><td class="num-col" style="color:var(--accent-move);">46</td>
-                <td class="mono" style="font-size:11px;">Tools/SyncMaid_v0.2.zip, Docs/Archive_PDF_Pack.zip …</td>
-              </tr>
-              <tr>
-                <td class="mono">—</td><td style="color:var(--text-muted);">未命中任何目标（保留在源目录）</td><td class="num-col">707</td><td class="num-col">—</td>
-                <td class="mono" style="font-size:11px;color:var(--text-muted);">notes.txt, draft_2026.md …</td>
-              </tr>
-            </tbody>
-          </table>
         </div>
       </div>
     </div>

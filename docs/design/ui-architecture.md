@@ -227,7 +227,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | **Plate 01** 任务工作台 | `views/workbench.go` | `Library`, `SelectedTaskID`, `Draft`, `EditingTaskInfo`, `EditingDestID`, `LiveRun` | 三栏摘要优先工作台：标题栏主色「全部运行」（浅色/暗色与 0px/4px 仅放设置页）；默认展现基础信息摘要 + 可点击跳转历史的上次运行条 + 折叠目标卡，支持原地展开编辑；运行中禁用编辑与保存；`UnknownFields` 锁定只读 |
 | **Plate 02** 实时监控态 | `views/workbench.go` (Docked) | `LiveRunSnapshot`, `BatchQueue` | 顶部停靠 `TelemetryBar`，目标进度虚实表格 + 可折叠 200 条里程碑日志 |
-| **Plate 03** 源目录过滤预览 | `views/dryrun.go` | `DryRunState` (`*appcore.RoutePreview`) | 只读扫描；点击扩展名芯片实时调用 `EvaluateSourceSnapshot` 重算归属与 Move 竞争 |
+| **Plate 03** 源目录过滤预览 | `views/dryrun.go` + `views/workbench.go` | `DryRunState` (`*appcore.RoutePreview`) | 开启预览时自动收起左侧任务列表列，主区左右/上下分栏联动（左/上：任务与规则编辑器；右/下：预览面板含「关闭预览」按钮）；改规则或调序即刻通过 `EvaluateSourceSnapshot` 内存重算，支持点击扩展名芯片快捷切换过滤 |
 | **Plate 04** 运行记录与诊断 | `views/history.go` | `RunHistoryData`, `HistoryFilter` | `全部/异常/自动` 分段过滤 + 任务筛选 + `ClassifySyncError` 结构化提示 |
 | **Plate 05** 跨任务级联拓扑 | `views/topology.go` | `Library.Tasks`, `state.BuildTopologyLayers` | 上方提供分层可视化关系图（`TopologyGraph` 正交连线 + 可点击任务节点跳转），下方保留路径映射表 |
 | **Plate 06** 应用设置与迁移 | `views/settings.go` | `CommonSettings`, `StartupStatus`, `LocaleTag` | 5 语切换实时生效、`StartupApproved` 状态展示、便携 `Data/` 打开与重载、旧版导入 |
