@@ -65,8 +65,8 @@ func SectionBar(c *ui.Context, s *theme.Spec, left func(), right func()) ui.Elem
 // RailItem renders a navigation rail item with a 3px Aqua Splash active left bar.
 func RailItem(c *ui.Context, s *theme.Spec, glyph string, label string, active bool) ui.Element {
 	el := ui.ButtonBase(c).
-		Width(44).
-		Height(40).
+		Width(60).
+		Height(54).
 		Radius(s.Geometry.RadiusSM).
 		Cursor(ui.CursorPointer).
 		AlignItems(ui.Center).
@@ -86,9 +86,9 @@ func RailItem(c *ui.Context, s *theme.Spec, glyph string, label string, active b
 	}
 
 	el.Children(func() {
-		ui.Column(c).AlignItems(ui.Center).Justify(ui.Center).Gap(2).Children(func() {
-			ui.Text(c, glyph).Font(s.FontMono).FontSize(13).TextColor(fg)
-			ui.Text(c, label).Font(s.FontSans).FontSize(9.5).FontWeight(600).TextColor(fg).SingleLine()
+		ui.Column(c).AlignItems(ui.Center).Justify(ui.Center).Gap(3).Children(func() {
+			ui.Text(c, glyph).Font(s.FontMono).FontSize(18).TextColor(fg)
+			ui.Text(c, label).Font(s.FontSans).FontSize(13).FontWeight(600).TextColor(fg).SingleLine()
 		})
 	})
 	return el
