@@ -28,7 +28,7 @@
 
 ```mermaid
 flowchart TD
-    Main["cmd: main.go / assets.go"] --> UI["internal/ui (Main & runtime 协调层)"]
+    Main["main.go / assets.go (repo root)"] --> UI["internal/ui (Main & runtime 协调层)"]
     UI --> Views["internal/ui/views (7 组界面视图 + 窗口外壳)"]
     UI --> State["internal/ui/state (纯状态机 / Reducer / 草稿模型)"]
     UI --> Theme["internal/ui/theme (ColorPalette + GeometrySpec)"]
@@ -212,7 +212,7 @@ sequenceDiagram
     Exec->>UI: win.Update(FinishRun + RefreshHistory)
 ```
 
-1. **单实例与窗口生命周期**：启动时调用 `winutil.CurrentInstallation()`、`winutil.PrepareDataDirectory` 与 `winutil.AcquireOwnership`，失败时由 `winutil.RunStartup` 弹出原生 OS 错误提示退出；成功则启动 `winutil.StartActivation` 监听二次启动激活窗口。
+1. **单实例与窗口生命周期**：启动时调用 `winutil.CurrentInstallation()`、`winutil.PrepareDataDirectory` 与 `winutil.AcquireOwnership`，失败时由 `winutil.RunStartup` 弹出原生 OS 错误提示退出；成功则启动 `winutil.StartActivation` 监听二次启动激活窗口，并通过 MyGo 包级单例 `mygo.App.WhenReady(...)` 创建主窗口并调用 `mygo.App.Run()` 进入主事件循环。
 2. **自定义无边框标题栏**：窗口配置 `TitleBarHidden` + `HideWindowButtons: true` + `MinWidth: 960, MinHeight: 620`，保留 Windows 原生缩放阴影与圆角，自绘 `36px` 标题栏并绑定 `DragWindow()` 与最小化/最大化/关闭按钮。
 3. **系统托盘与关闭策略**：通过 `mygo.NewTray` 注册左键恢复窗口及右键菜单（`显示主窗口`、`退出`）。关闭窗口时若 `CloseToTray == true` 仅隐藏主窗口（同时拒绝任何等待中的 `ModalMirrorConfirm` 以防静默挂起）；退出时取消上下文并等待串行执行器与监视器释放锁。
 4. **节流与阻塞防卡死**：`mygo.Dialog.Open`（选目录 / 选 `tasks.json`）与 `ScanSourcePreview` 均在独立 goroutine 执行并通过 `win.Update` 回写状态；实时进度刷新按 60ms 节流并在里程碑/完成事件时强制立即刷新。
