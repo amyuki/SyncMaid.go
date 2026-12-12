@@ -435,6 +435,7 @@ func renderLastRunStrip(c *ui.Context, s *theme.Spec, st *state.AppState, taskID
 		BorderColor(border).
 		Radius(s.Geometry.RadiusMD).
 		Cursor(ui.CursorPointer).
+		Transition(s.Motion.ColorHover).
 		Label(outcomeLbl).
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			p.Fill(ui.Rect{X: r.X, Y: r.Y, W: s.Geometry.ActiveBarWidth, H: r.H}, accent, 0)
@@ -506,7 +507,7 @@ func renderTaskInfoEditorCard(c *ui.Context, s *theme.Spec, d *state.TaskDraft, 
 				act.OnBrowseSource()
 			}
 		})
-	})
+	}).Key("task-info-editor").Transition(s.Motion.PanelCollapse)
 }
 
 func renderLiveRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions) {

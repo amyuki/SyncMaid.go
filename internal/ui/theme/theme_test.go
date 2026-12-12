@@ -24,4 +24,7 @@ func TestThemePresetsOrthogonal(t *testing.T) {
 	if !lt.ScrollbarStyle.Square || dt.ScrollbarStyle.Square {
 		t.Fatalf("expected square scrollbar only in sharp geometry")
 	}
+	if lightSharp.Motion.ColorHover.Duration <= 0 || lightSharp.Motion.PanelCollapse.Duration <= 0 {
+		t.Fatalf("expected initialized Swiss motion tokens, got %+v", lightSharp.Motion)
+	}
 }

@@ -39,6 +39,7 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 		BorderWidth(0, 0, s.Geometry.BorderWidth, 0).
 		BorderColor(s.Colors.BorderHairline).
 		Cursor(ui.CursorPointer).
+		Transition(s.Motion.ColorHover).
 		Label(p.Task.Name)
 
 	bg := s.Colors.Surface

@@ -17,13 +17,15 @@ import (
 func renderDryRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions, sideBySide bool) {
 	dr := &st.DryRun
 
-	panel := ui.Scroll(c).Background(s.Colors.Canvas)
+	panel := ui.Scroll(c).Key("dry-run-panel").Background(s.Colors.Canvas)
 	if sideBySide {
 		panel.Grow(0.92).Basis(0).MinWidth(380).HeightPercent(100).
-			BorderWidth(0, 0, 0, s.Geometry.BorderWidth).BorderColor(s.Colors.BorderHairline)
+			BorderWidth(0, 0, 0, s.Geometry.BorderWidth).BorderColor(s.Colors.BorderHairline).
+			Transition(s.Motion.SplitSide)
 	} else {
 		panel.WidthPercent(100).Height(320).
-			BorderWidth(s.Geometry.BorderWidth, 0, 0, 0).BorderColor(s.Colors.BorderHairline)
+			BorderWidth(s.Geometry.BorderWidth, 0, 0, 0).BorderColor(s.Colors.BorderHairline).
+			Transition(s.Motion.SplitBottom)
 	}
 
 	panel.Children(func() {

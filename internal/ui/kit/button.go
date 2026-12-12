@@ -75,7 +75,8 @@ func Button(c *ui.Context, s *theme.Spec, text string, variant ButtonVariant, op
 	el.Background(bg).
 		BorderColor(border).
 		FocusRingColor(s.Colors.FocusRing).
-		FocusRingOffset(2)
+		FocusRingOffset(2).
+		Transition(s.Motion.ColorHover)
 
 	fontSize := float32(12)
 	if o.Small {

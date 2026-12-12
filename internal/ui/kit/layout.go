@@ -71,6 +71,7 @@ func RailItem(c *ui.Context, s *theme.Spec, glyph string, label string, active b
 		Cursor(ui.CursorPointer).
 		AlignItems(ui.Center).
 		Justify(ui.Center).
+		Transition(s.Motion.ColorHover).
 		Label(label)
 
 	fg := s.Colors.TextMuted
@@ -167,8 +168,9 @@ func ModalDialog(c *ui.Context, s *theme.Spec, open *bool, width float32, accent
 		accent = s.Colors.BorderStrong
 	}
 	return ui.DialogBase(c, open, func(backdrop ui.Element, panel ui.Element) {
-		backdrop.Background(s.Colors.Scrim)
+		backdrop.Key("modal-backdrop").Background(s.Colors.Scrim).Transition(s.Motion.BackdropFade)
 		panel.
+			Key("modal-panel").
 			Width(width).
 			MaxWidthPercent(90).
 			MaxHeightPercent(88).
@@ -178,6 +180,7 @@ func ModalDialog(c *ui.Context, s *theme.Spec, open *bool, width float32, accent
 			Radius(s.Geometry.RadiusLG).
 			Padding(s.Space(4)).
 			Gap(s.Space(3)).
+			Transition(s.Motion.OverlayFade).
 			Draw(func(p *ui.Painter, r ui.Rect) {
 				p.Fill(ui.Rect{X: r.X, Y: r.Y, W: r.W, H: s.Geometry.ActiveBarWidth}, accent, 0)
 			})

@@ -73,11 +73,12 @@ type GeometrySpec struct {
 	UseShadows bool
 }
 
-// Spec combines an orthogonal ColorPalette and GeometrySpec with typographic and spacing scales.
+// Spec combines an orthogonal ColorPalette and GeometrySpec with typographic, spacing, and motion scales.
 type Spec struct {
 	Dark      bool
 	Colors    ColorPalette
 	Geometry  GeometrySpec
+	Motion    MotionSpec
 	FontSans  string
 	FontMono  string
 	SpaceUnit float32
@@ -89,6 +90,7 @@ func NewSpec(dark bool, colors ColorPalette, geometry GeometrySpec) *Spec {
 		Dark:      dark,
 		Colors:    colors,
 		Geometry:  geometry,
+		Motion:    SwissMotion(),
 		FontSans:  "Inter, Segoe UI, Microsoft YaHei UI",
 		FontMono:  "JetBrains Mono, Cascadia Mono, Consolas",
 		SpaceUnit: 4,

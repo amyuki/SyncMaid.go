@@ -154,7 +154,8 @@ func ToastBanner(c *ui.Context, s *theme.Spec, tone TagTone, message string) ui.
 		Background(s.Colors.Inverse).
 		Radius(s.Geometry.RadiusMD).
 		AlignItems(ui.Center).
-		Gap(s.Space(2))
+		Gap(s.Space(2)).
+		Transition(s.Motion.OverlayFade)
 	if s.Geometry.UseShadows {
 		el.Shadow(0, 8, 24, -4, s.Colors.Shadow)
 	} else {
@@ -184,6 +185,7 @@ func HelpPopover(c *ui.Context, s *theme.Spec, key any, title string, body strin
 		Cursor(ui.CursorPointer).
 		AlignItems(ui.Center).
 		Justify(ui.Center).
+		Transition(s.Motion.ColorHover).
 		Label("? " + title)
 
 	st := ui.Local(anchorEl, key, func() helpState { return helpState{} })
@@ -201,6 +203,7 @@ func HelpPopover(c *ui.Context, s *theme.Spec, key any, title string, body strin
 
 	ui.PopoverBase(c, anchorEl, &st.open, func(panel ui.Element) {
 		panel.
+			Key("help-popover").
 			Width(268).
 			Margin(s.Space(1.5), 0, 0, 0).
 			Padding(s.Space(2.5), s.Space(3)).
@@ -208,6 +211,7 @@ func HelpPopover(c *ui.Context, s *theme.Spec, key any, title string, body strin
 			BorderWidth(s.Geometry.BorderWidth, s.Geometry.BorderWidth, s.Geometry.BorderWidth, s.Geometry.ActiveBarWidth).
 			BorderColor(s.Colors.BorderStrong).
 			Radius(s.Geometry.RadiusMD).
+			Transition(s.Motion.PopoverFade).
 			Draw(func(p *ui.Painter, r ui.Rect) {
 				p.Fill(ui.Rect{X: r.X, Y: r.Y, W: s.Geometry.ActiveBarWidth, H: r.H}, s.Colors.Aqua, 0)
 			})

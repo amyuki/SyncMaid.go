@@ -53,6 +53,7 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 	}
 
 	ui.Column(c).
+		Key(dd.ID).
 		WidthPercent(100).
 		Background(s.Colors.Surface).
 		Border(s.Geometry.BorderWidth, s.Colors.BorderHairline).
@@ -145,7 +146,7 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 			}
 
 			// Expanded In-Place Editor Body
-			ui.Column(c).WidthPercent(100).Padding(s.Space(3)).Gap(s.Space(2.5)).Children(func() {
+			ui.Column(c).Key("dest-editor").WidthPercent(100).Padding(s.Space(3)).Gap(s.Space(2.5)).Transition(s.Motion.PanelCollapse).Children(func() {
 				// Row 1: Dest name & Target path
 				ui.Row(c).WidthPercent(100).Gap(s.Space(2.5)).AlignItems(ui.End).Children(func() {
 					ui.Column(c).Width(180).Gap(s.Space(1)).Children(func() {

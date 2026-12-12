@@ -92,6 +92,7 @@ func topologyNodeCard(c *ui.Context, s *theme.Spec, n state.TopologyNode, T func
 		Border(s.Geometry.BorderWidth, s.Colors.BorderStrong).
 		Radius(s.Geometry.RadiusMD).
 		Cursor(ui.CursorPointer).
+		Transition(s.Motion.ColorHover).
 		Label(n.TaskName)
 
 	if el.Hovered() {
