@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-theme="light" data-geometry="swiss">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SyncMaid // Swiss UI Design Specification</title>
+<style>
+/* ==========================================================================
+   01. DESIGN TOKENS — STRICT SEPARATION OF COLOR, GEOMETRY, AND LAYOUT
+   Changing [data-theme] or [data-geometry] on <html> re-skins the entire UI
+   without altering a single layout or component rule.
+   ========================================================================== */
+:root {
+  /* Typography & Scale */
+  --font-sans: "Inter", "Segoe UI", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Transition Timing */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+}
+
+/* Color Theme: Swiss Paper (Light Default) */
+html[data-theme="light"] {
+  --bg-canvas: #F6F8FA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EEF2F4;
+  --bg-hover: #E5ECEF;
+  --bg-pressed: #DAE3E7;
+  --bg-inverse: #111618;
+
+  --border-hairline: #D8E0E4;
+  --border-strong: #9BAAB1;
+
+  --text-primary: #111618;
+  --text-secondary: #48565D;
+  --text-muted: #708088;
+  --text-inverse: #FFFFFF;
+
+  /* Brand & Pantone 2027 Aqua Splash System */
+  --brand-primary: #286669;       /* Pantone 17-5117 Deep Teal (AA+ w/ white) */
+  --brand-primary-hover: #1F5255;
+  --brand-primary-press: #173F42;
+  --brand-primary-text: #FFFFFF;
+  --brand-aqua: #7EC8CC;          /* Pantone 14-4812 Aqua Splash */
+  --brand-aqua-soft: #E3F4F5;
+  --brand-aqua-ink: #17494C;
+
+  /* Semantic Colors (Derived from Pantone Pairing Chart) */
+  --danger: #B84A52;              /* 16-1617 Complementary */
+  --danger-hover: #9C3A42;
+  --danger-soft: #F9EBEC;
+  --danger-border: #E5B9BD;
+
+  --warning: #9A7428;             /* 14-1026 Split-Complementary */
+  --warning-soft: #F8F2E4;
+  --warning-border: #E2CFA3;
+
+  --success: #3D7A47;             /* 13-0331 Tetradic */
+  --success-soft: #EAF4EC;
+  --success-border: #B6D7BC;
+
+  --accent-move: #5E5C9E;         /* 16-3823 Tetradic */
+  --accent-move-soft: #EFEFF8;
+  --accent-move-border: #C4C3E3;
+
+  --focus-ring: #286669;
+  --scrim: rgba(17, 22, 24, 0.42);
+  --shadow-color: rgba(17, 22, 24, 0.12);
+}
+
+/* Color Theme: Swiss Obsidian (Dark) */
+html[data-theme="dark"] {
+  --bg-canvas: #0E1315;
+  --bg-surface: #151C1F;
+  --bg-subtle: #1C2529;
+  --bg-hover: #232F34;
+  --bg-pressed: #2B3940;
+  --bg-inverse: #EFF4F6;
+
+  --border-hairline: #28353B;
+  --border-strong: #4A5E67;
+
+  --text-primary: #EFF4F6;
+  --text-secondary: #A9B8BF;
+  --text-muted: #768890;
+  --text-inverse: #0E1315;
+
+  --brand-primary: #7EC8CC;       /* Pantone 14-4812 Aqua Splash primary on dark */
+  --brand-primary-hover: #96D5D8;
+  --brand-primary-press: #66B4B8;
+  --brand-primary-text: #0E1315;
+  --brand-aqua: #7EC8CC;
+  --brand-aqua-soft: #172E30;
+  --brand-aqua-ink: #9DE0E4;
+
+  --danger: #E0868C;
+  --danger-hover: #EA9CA1;
+  --danger-soft: #351E20;
+  --danger-border: #6E393E;
+
+  --warning: #D4B46A;
+  --warning-soft: #302818;
+  --warning-border: #66542F;
+
+  --success: #8FC27A;
+  --success-soft: #1D2F20;
+  --success-border: #3B6040;
+
+  --accent-move: #A09CD4;
+  --accent-move-soft: #242338;
+  --accent-move-border: #4B4978;
+
+  --focus-ring: #7EC8CC;
+  --scrim: rgba(0, 0, 0, 0.65);
+  --shadow-color: rgba(0, 0, 0, 0.45);
+}
+
+/* Geometry Token Set A: Swiss 0px (Default) */
+html[data-geometry="swiss"] {
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-pill: 0px;
+  --shadow-overlay: 0 0 0 1px var(--border-strong);
+  --shadow-window: 0 0 0 1px var(--border-hairline);
+}
+
+/* Geometry Token Set B: Modern 4px */
+html[data-geometry="modern"] {
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 999px;
+  --shadow-overlay: 0 8px 24px -4px var(--shadow-color), 0 0 0 1px var(--border-hairline);
+  --shadow-window: 0 10px 30px -8px var(--shadow-color), 0 0 0 1px var(--border-hairline);
+}
+
+/* ==========================================================================
+   02. RESET & BASE DOCUMENT STRUCTURE
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Sticky Spec Header */
+.spec-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 0 24px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.spec-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.spec-brand-mark {
+  width: 14px;
+  height: 14px;
+  background: var(--brand-aqua);
+  border: 1px solid var(--brand-primary);
+  border-radius: var(--radius-sm);
+}
+.spec-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.spec-nav a {
+  text-decoration: none;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.spec-nav a:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+.spec-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spec-container {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.spec-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.spec-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--text-primary);
+  padding-bottom: 8px;
+}
+.spec-sec-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.spec-sec-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+.spec-sec-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Grid Helpers */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 960px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .spec-nav { display: none; }
+}
+
+.spec-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.spec-card-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-hairline);
+  padding-bottom: 6px;
+}
+
+/* ==========================================================================
+   03. SECTION 01 — COLOR SWATCHES & TYPOGRAPHY
+   ========================================================================== */
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.swatch {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.swatch-chip {
+  height: 56px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+.swatch-info {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.swatch-name { font-weight: 600; font-size: 12px; }
+.swatch-token { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.swatch-role { font-size: 11px; color: var(--text-secondary); }
+
+.type-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 140px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-hairline);
+  gap: 12px;
+}
+.type-row:last-child { border-bottom: none; }
+
+/* ==========================================================================
+   04. PRIMITIVE CONTROLS (LAYOUT & BEHAVIOR DECOUPLED FROM STYLE TOKENS)
+   ========================================================================== */
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row-nowrap { display: flex; align-items: center; gap: 8px; }
+.col { display: flex; flex-direction: column; gap: 8px; }
+.grow { flex: 1 1 auto; min-width: 0; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+}
+.btn-sm { height: 26px; padding: 0 9px; font-size: 11px; }
+.btn-icon { width: 28px; height: 28px; padding: 0; }
+.btn-icon-sm { width: 24px; height: 24px; padding: 0; }
+
+.btn-primary {
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+  border-color: var(--brand-primary);
+}
+.btn-primary:hover, .btn-primary.is-hover { background: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+.btn-primary:active, .btn-primary.is-active { background: var(--brand-primary-press); }
+
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.btn-secondary:hover, .btn-secondary.is-hover { background: var(--bg-subtle); }
+.btn-secondary:active, .btn-secondary.is-active { background: var(--bg-pressed); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+}
+.btn-ghost:hover, .btn-ghost.is-hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+.btn-danger {
+  background: var(--danger);
+  color: #FFFFFF;
+  border-color: var(--danger);
+}
+.btn-danger:hover { background: var(--danger-hover); }
+.btn-danger-outline {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.btn.is-focus, .btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.btn:disabled, .btn.is-disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Inputs */
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: 0.02em;
+}
+.input, .select {
+  height: 30px;
+  padding: 0 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 12px;
+  width: 100%;
+  outline: none;
+  transition: border-color var(--dur-fast);
+}
+.input:focus, .input.is-focus, .select:focus {
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+.input.is-error {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.input[readonly], .input.is-readonly {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-hairline);
+}
+.path-input {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.path-input .input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.path-input .btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 0;
+}
+.num-unit {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  height: 30px;
+  overflow: hidden;
+}
+.num-unit input {
+  border: none;
+  outline: none;
+  width: 56px;
+  padding: 0 8px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: transparent;
+}
+.num-unit span {
+  padding: 0 8px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-subtle);
+  border-left: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Segmented Control */
+.segmented {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  gap: 2px;
+}
+.seg-item {
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.seg-item:hover { color: var(--text-primary); }
+.seg-item.is-active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border-hairline);
+}
+
+/* Checkbox & Switch */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  user-select: none;
+}
+.check-box {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.check.is-checked .check-box {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+}
+.switch-track {
+  width: 32px;
+  height: 18px;
+  background: var(--bg-pressed);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  position: relative;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+  flex-shrink: 0;
+}
+.switch-thumb {
+  width: 12px;
+  height: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+.switch.is-on .switch-track {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+.switch.is-on .switch-thumb {
+  transform: translateX(14px);
+  border-color: var(--brand-primary-text);
+  background: var(--brand-primary-text);
+}
+
+/* Tags & Status Dots */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.tag-aqua { background: var(--brand-aqua-soft); border-color: var(--brand-aqua); color: var(--brand-aqua-ink); }
+.tag-move { background: var(--accent-move-soft); border-color: var(--accent-move-border); color: var(--accent-move); }
+.tag-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+.tag-warn { background: var(--warning-soft); border-color: var(--warning-border); color: var(--warning); }
+.tag-success { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+
+.dot { width: 7px; height: 7px; border-radius: var(--radius-pill); display: inline-block; flex-shrink: 0; }
+.dot-ok { background: var(--success); }
+.dot-run { background: var(--brand-aqua); box-shadow: 0 0 0 2px var(--brand-aqua-soft); }
+.dot-warn { background: var(--warning); }
+.dot-err { background: var(--danger); }
+.dot-idle { background: var(--border-strong); }
+
+/* Razor Progress Bar */
+.progress {
+  width: 100%;
+  height: 4px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  position: relative;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--brand-aqua);
+  border-radius: var(--radius-pill);
+  transition: width 200ms linear;
+}
+.progress-fill.is-danger { background: var(--danger); }
+.progress-fill.is-indet {
+  width: 34%;
+  position: absolute;
+  animation: indet 1.4s infinite ease-in-out;
+}
+@keyframes indet {
+  0% { left: -34%; }
+  100% { left: 100%; }
+}
+
+/* On-Demand Help (?) Trigger & Popover */
+.help-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.help-btn {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.help-btn:hover, .help-btn.is-open {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  background: var(--brand-aqua-soft);
+}
+.help-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 268px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--brand-aqua);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+  z-index: 60;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  display: none;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.help-popover strong { color: var(--text-primary); display: block; margin-bottom: 3px; font-size: 11.5px; }
+.help-wrap.is-open .help-popover,
+.help-wrap:hover .help-popover { display: block; }
+.help-popover.is-static { position: static; display: block; width: 100%; }
+
+/* Inline Blocking / Feedback Strip & Toast */
+.strip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-hairline);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  font-size: 12px;
+}
+.strip-danger { background: var(--danger-soft); border-color: var(--danger-border); border-left-color: var(--danger); }
+.strip-warn { background: var(--warning-soft); border-color: var(--warning-border); border-left-color: var(--warning); }
+.strip-info { background: var(--brand-aqua-soft); border-color: var(--brand-aqua); border-left-color: var(--brand-primary); }
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg-inverse);
+  color: var(--text-inverse);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  box-shadow: var(--shadow-overlay);
+}
+
+/* Rail Nav & Tabs */
+.rail-item {
+  width: 44px;
+  height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  position: relative;
+  border-radius: var(--radius-sm);
+}
+.rail-item:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.rail-item.is-active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.rail-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--brand-aqua);
+}
+.tab-strip {
+  display: flex;
+  border-bottom: 1px solid var(--border-hairline);
+  gap: 4px;
+}
+.tab-btn {
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.is-active {
+  color: var(--text-primary);
+  border-bottom-color: var(--brand-aqua);
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     STICKY SPECIFICATION TOOLBAR
+     ========================================================================== -->
+<header class="spec-header">
+  <div class="spec-brand">
+    <span class="spec-brand-mark"></span>
+    <span>SYNCMAID // SWISS UI SPEC</span>
+    <span class="tag tag-aqua">PANTONE 14-4812</span>
+  </div>
+  <nav class="spec-nav">
+    <a href="#sec-01">01 色彩与排版</a>
+    <a href="#sec-02">02 基础控件</a>
+    <a href="#sec-03">03 业务控件</a>
+    <a href="#sec-04">04 全界面布局</a>
+  </nav>
+  <div class="spec-controls">
+    <div class="segmented" data-toggle-group="theme">
+      <button class="seg-item is-active" onclick="setTheme('light', this)">浅色 Paper</button>
+      <button class="seg-item" onclick="setTheme('dark', this)">暗色 Obsidian</button>
+    </div>
+    <div class="segmented" data-toggle-group="geometry">
+      <button class="seg-item is-active" onclick="setGeometry('swiss', this)">瑞士直角 0px</button>
+      <button class="seg-item" onclick="setGeometry('modern', this)">现代微圆角 4px</button>
+    </div>
+  </div>
+</header>
+
+<main class="spec-container">
+
+  <!-- ========================================================================
+       SECTION 01: FOUNDATION (COLOR SYSTEM & TYPOGRAPHY)
+       ======================================================================== -->
+  <section id="sec-01" class="spec-section">
+    <div class="spec-sec-head">
+      <h2 class="spec-sec-title"><span class="spec-sec-num">01</span>色彩体系与排版尺度</h2>
+      <span class="spec-sec-meta">Pantone 2027 Aqua Splash System · Swiss Grid Scale (4px / 8px)</span>
+    </div>
+
+    <div class="swatch-grid">
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#7EC8CC;color:#111618;"><span>#7EC8CC</span><span>14-4812</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Aqua Splash 主高亮</div>
+          <div class="swatch-token">--brand-aqua</div>
+          <div class="swatch-role">活跃指示条、进度条、暗色主按钮</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#286669;color:#FFFFFF;"><span>#286669</span><span>17-5117</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Deep Teal 主交互</div>
+          <div class="swatch-token">--brand-primary</div>
+          <div class="swatch-role">浅色模式主按钮、焦点环（AA+）</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#F6F8FA;color:#111618;"><span>#F6F8FA</span><span>11-0601</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Cloud Canvas 底纸</div>
+          <div class="swatch-token">--bg-canvas</div>
+          <div class="swatch-role">主画布底色、结构分割底衬</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#B84A52;color:#FFFFFF;"><span>#B84A52</span><span>16-1617</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Danger 危险与删除</div>
+          <div class="swatch-token">--danger</div>
+          <div class="swatch-role">Mirror 永久删除、阻断错误、停止</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#9A7428;color:#FFFFFF;"><span>#9A7428</span><span>14-1026</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Warning 预警与延迟</div>
+          <div class="swatch-token">--warning</div>
+          <div class="swatch-role">正则未确认、停滞、回收站不支持</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#3D7A47;color:#FFFFFF;"><span>#3D7A47</span><span>13-0331</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Success 完成与就绪</div>
+          <div class="swatch-token">--success</div>
+          <div class="swatch-role">任务成功、监控运行中状态点</div>
+        </div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-chip" style="background:#5E5C9E;color:#FFFFFF;"><span>#5E5C9E</span><span>16-3823</span></div>
+        <div class="swatch-info">
+          <div class="swatch-name">Move / Cascade 专属</div>
+          <div class="swatch-token">--accent-move</div>
+          <div class="swatch-role">Move 模式标识、跨任务级联连线</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-card">
+      <div class="spec-card-label"><span>Typography &amp; Tabular Numerals</span><span>DirectWrite / tnum</span></div>
+      <div>
+        <div class="type-row">
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">PAGE TITLE / 18px 700</span>
+          <span style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">工作区文档单向镜像</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">-0.01em</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">OVERLINE / 10px 600</span>
+          <span class="mono" style="font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);">DESTINATION ROUTING // FIRST-MATCH</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">+0.10em</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">BODY / 13px 400</span>
+          <span>每个目标目录独立配置过滤规则与同步策略。</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">1.45 lh</span>
+        </div>
+        <div class="type-row">
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">PATH &amp; TNUM / 12px</span>
+          <span class="mono tnum" style="font-size:12px;">D:\Work\Assets\Design  ·  1,428 / 2,048  ·  142.8 MB/s  ·  00:14</span>
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">tabular-nums</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SECTION 02: PRIMITIVE CONTROLS (ALL STATES)
+       ======================================================================== -->
+  <section id="sec-02" class="spec-section">
+    <div class="spec-sec-head">
+      <h2 class="spec-sec-title"><span class="spec-sec-num">02</span>基础控件规范（含全交互状态）</h2>
+      <span class="spec-sec-meta">Headless Base + Theme Tokens · Default / Hover / Focus / Error / Disabled</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- Buttons -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>Buttons</span><span>Primary / Secondary / Ghost / Danger / States</span></div>
+        <div class="col">
+          <div class="row">
+            <button class="btn btn-primary">立即运行</button>
+            <button class="btn btn-primary is-hover">悬停 Hover</button>
+            <button class="btn btn-primary is-focus">焦点 Focus</button>
+            <button class="btn btn-primary is-disabled">禁用</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-secondary">保存配置</button>
+            <button class="btn btn-secondary is-hover">悬停</button>
+            <button class="btn btn-ghost">放弃修改</button>
+            <button class="btn btn-danger">确认删除</button>
+            <button class="btn btn-danger-outline">停止</button>
+            <button class="btn btn-secondary btn-icon" title="上移">↑</button>
+            <button class="btn btn-secondary btn-icon" title="下移">↓</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inputs -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>Text, Path &amp; Number Inputs</span><span>Focus / Error / ReadOnly</span></div>
+        <div class="col">
+          <div class="grid-2" style="gap:10px;">
+            <div class="field">
+              <label class="field-label">任务名称</label>
+              <input class="input" type="text" value="摄影原片归档" />
+            </div>
+            <div class="field">
+              <label class="field-label">焦点 / 错误校验</label>
+              <input class="input is-error mono" type="text" value="*/5 * * * * *" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">源目录路径 (PathInput)</label>
+            <div class="path-input">
+              <input class="input" type="text" value="D:\Studio\RawExports" />
+              <button class="btn btn-secondary">浏览…</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field" style="width:130px;">
+              <label class="field-label">静默窗口</label>
+              <div class="num-unit"><input type="text" value="10" /><span>s</span></div>
+            </div>
+            <div class="field" style="width:130px;">
+              <label class="field-label">删前阈值</label>
+              <div class="num-unit"><input type="text" value="50" /><span>%</span></div>
+            </div>
+            <div class="field grow">
+              <label class="field-label">只读未知字段任务</label>
+              <input class="input is-readonly mono" type="text" readonly value="Locked: unknown JSON fields" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selection Controls -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>Selection &amp; Toggles</span><span>Segmented / Switch / Checkbox / Select</span></div>
+        <div class="col" style="gap:12px;">
+          <div class="row">
+            <div class="segmented" data-interactive-seg>
+              <button class="seg-item is-active">Sync 单向同步</button>
+              <button class="seg-item">Move 路由移动</button>
+            </div>
+            <div class="segmented" data-interactive-seg>
+              <button class="seg-item is-active">Add-only</button>
+              <button class="seg-item">Mirror</button>
+            </div>
+          </div>
+          <div class="row" style="gap:18px;">
+            <div class="switch is-on" onclick="this.classList.toggle('is-on')">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>SHA-256 写入校验</span>
+            </div>
+            <div class="switch" onclick="this.classList.toggle('is-on')">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>扁平化目录</span>
+            </div>
+            <div class="check is-checked" onclick="this.classList.toggle('is-checked')">
+              <span class="check-box">✓</span>
+              <span>关闭主窗口时驻留托盘</span>
+            </div>
+          </div>
+          <div class="row">
+            <select class="select" style="width:210px;">
+              <option>Collision: 跳过并保留源文件</option>
+              <option>Collision: 自动追加数字后缀</option>
+            </select>
+            <select class="select" style="width:180px;">
+              <option>语言：简体中文 (zh-Hans)</option>
+              <option>跟随系统</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback, Tags, Help Popover & Navigation -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>Tags, Progress, On-Demand Help (?) &amp; Strips</span><span>Restrained Micro-Data</span></div>
+        <div class="col" style="gap:10px;">
+          <div class="row">
+            <span class="tag tag-aqua"><span class="dot dot-run"></span>RUNNING</span>
+            <span class="tag tag-move">MOVE</span>
+            <span class="tag tag-success"><span class="dot dot-ok"></span>SUCCEEDED</span>
+            <span class="tag tag-warn"><span class="dot dot-warn"></span>REGEX STALE</span>
+            <span class="tag tag-danger"><span class="dot dot-err"></span>BLOCKED</span>
+            <span class="help-wrap">
+              <span class="field-label">按需说明示例
+                <button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+              </span>
+              <div class="help-popover">
+                <strong>Mirror 大规模删前阈值</strong>
+                当目标现存文件 ≥ 10 且待删除占比 ≥ 设定阈值时暂停并要求人工确认；源目录为空时无条件禁止删除。
+              </div>
+            </span>
+          </div>
+          <div class="col" style="gap:6px;">
+            <div class="progress"><div class="progress-fill" style="width:64%;"></div></div>
+            <div class="progress"><div class="progress-fill is-indet"></div></div>
+          </div>
+          <div class="strip strip-danger">
+            <div><strong>路径重叠阻断：</strong>目标路径与任务「媒体冷备」源目录重叠，保存已禁止。</div>
+            <button class="btn btn-sm btn-danger-outline">定位冲突</button>
+          </div>
+          <div class="row" style="justify-content:space-between;">
+            <div class="row-nowrap">
+              <button class="rail-item is-active" title="任务"><span style="font-size:13px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item" title="记录"><span style="font-size:13px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item" title="拓扑"><span style="font-size:13px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
+            </div>
+            <div class="toast"><span class="dot dot-ok"></span><span>配置已原子写入 Data\tasks-go.json</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SECTION 03: CUSTOM BUSINESS CONTROLS
+       ======================================================================== -->
+  <style>
+  /* Custom Control: TaskRow */
+  .task-row {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    border-left: 3px solid transparent;
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    position: relative;
+  }
+  .task-row:hover { background: var(--bg-subtle); }
+  .task-row.is-active {
+    background: var(--bg-subtle);
+    border-left-color: var(--brand-aqua);
+  }
+  .task-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .task-row-title {
+    font-weight: 600;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .dirty-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--warning);
+    flex-shrink: 0;
+  }
+  .task-row-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Custom Control: DestinationBlock */
+  .dest-block {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  .dest-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-hairline);
+    gap: 8px;
+  }
+  .dest-idx {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+  }
+  .dest-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Custom Control: FilterTree */
+  .filter-group {
+    border: 1px solid var(--border-hairline);
+    border-left: 3px solid var(--brand-primary);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    background: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .filter-rule {
+    display: grid;
+    grid-template-columns: 52px 92px 1fr 26px;
+    gap: 6px;
+    align-items: center;
+  }
+  .not-btn {
+    height: 26px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .not-btn.is-active {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger);
+  }
+
+  /* Custom Control: TelemetryBar */
+  .telemetry-bar {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-top: 2px solid var(--brand-aqua);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Custom Control: DryRunSummary & Metric Cells */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+  .metric-cell {
+    padding: 10px 12px;
+    border-right: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .metric-cell:last-child { border-right: none; }
+  .metric-k { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+  .metric-v { font-family: var(--font-mono); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .chip.is-active {
+    background: var(--brand-aqua-soft);
+    border-color: var(--brand-aqua);
+    color: var(--brand-aqua-ink);
+  }
+
+  /* ========================================================================
+     SECTION 04: FULL APPLICATION WINDOW CHROME & LAYOUT PLATES
+     ======================================================================== */
+  .plate {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .plate-caption {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .plate-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .win-frame {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-window);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .win-titlebar {
+    height: 36px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-hairline);
+    padding: 0 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .win-title-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 12px; }
+  .win-title-right { display: flex; align-items: center; gap: 8px; height: 100%; }
+  .win-caption-btns { display: flex; height: 100%; margin-left: 4px; }
+  .win-cap {
+    width: 38px;
+    height: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .win-cap:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .win-cap.is-close:hover { background: var(--danger); color: #FFFFFF; }
+
+  .app-shell {
+    display: grid;
+    grid-template-columns: 52px 264px 1fr;
+    min-height: 510px;
+  }
+  .app-shell-2col {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    min-height: 460px;
+  }
+  .app-rail {
+    background: var(--bg-subtle);
+    border-right: 1px solid var(--border-hairline);
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .app-rail-group { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .app-list-col {
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+  }
+  .app-list-head {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .app-main {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-hairline);
+    padding-bottom: 8px;
+    gap: 10px;
+  }
+  .swiss-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    font-size: 12px;
+  }
+  .swiss-table th {
+    text-align: left;
+    padding: 7px 10px;
+    background: var(--bg-subtle);
+    border-bottom: 1px solid var(--border-hairline);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .swiss-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-hairline);
+    vertical-align: middle;
+  }
+  .swiss-table tr:last-child td { border-bottom: none; }
+  .swiss-table tr.is-selected td { background: var(--brand-aqua-soft); }
+  .num-col { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 960px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .app-shell-2col { grid-template-columns: 1fr; }
+    .app-rail { flex-direction: row; border-right: none; border-bottom: 1px solid var(--border-hairline); }
+    .app-list-col { border-right: none; border-bottom: 1px solid var(--border-hairline); }
+    .metric-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  </style>
+
+  <section id="sec-03" class="spec-section">
+    <div class="spec-sec-head">
+      <h2 class="spec-sec-title"><span class="spec-sec-num">03</span>自定义业务控件规范</h2>
+      <span class="spec-sec-meta">Domain-Specific Composite Controls · Composed Exclusively from Section 02</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- TaskRow + TriggerControl -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>TaskRow &amp; TriggerControl</span><span>Active / Dirty / Watch / Cron</span></div>
+        <div style="border:1px solid var(--border-hairline);border-radius:var(--radius-md);overflow:hidden;">
+          <div class="task-row is-active">
+            <div class="task-row-top">
+              <div class="task-row-title"><span class="dirty-dot" title="未保存修改"></span><span>工作区文档镜像</span></div>
+              <div class="row-nowrap"><span class="tag">SYNC</span><button class="btn btn-sm btn-primary">▶</button></div>
+            </div>
+            <div class="task-row-meta">
+              <span>监视 10s · 2 目标</span>
+              <span class="mono tnum"><span class="dot dot-ok"></span> 19:42</span>
+            </div>
+          </div>
+          <div class="task-row">
+            <div class="task-row-top">
+              <div class="task-row-title"><span>下载目录分类归档</span></div>
+              <div class="row-nowrap"><span class="tag tag-move">MOVE</span><button class="btn btn-sm btn-secondary">▶</button></div>
+            </div>
+            <div class="task-row-meta">
+              <span>定时 0 2 * * * · 3 目标</span>
+              <span class="mono tnum"><span class="dot dot-warn"></span> 未复核正则</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:10px;">
+          <div class="field">
+            <label class="field-label">Cron 定时表达式 (5 段本地时间)
+              <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+                <span class="help-popover"><strong>Cron 5 段格式</strong>分 时 日 月 周（0-6，0=周日）。不支持秒、年、? 或 TZ=。休眠错过不补跑。</span>
+              </span>
+            </label>
+            <input class="input mono" value="0 2 * * *" />
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">下次执行：2026-12-13 02:00</span>
+          </div>
+          <div class="field">
+            <label class="field-label">目录监视静默窗口 (1-600s)
+              <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+                <span class="help-popover"><strong>监视防抖窗口</strong>连续变更会重置计时，仅在安静期结束后合并执行一次。</span>
+              </span>
+            </label>
+            <div class="num-unit" style="width:100%;"><input type="text" value="10" style="flex:1;text-align:left;" /><span>s</span></div>
+            <span class="mono" style="font-size:11px;color:var(--text-muted);">网络路径自动 5s 轮询</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DestinationBlock + FilterTree -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>DestinationBlock &amp; FilterTree</span><span>Ordered Routing + ReadOnly Preservation</span></div>
+        <div class="dest-block">
+          <div class="dest-head">
+            <div class="row-nowrap">
+              <span class="dest-idx">01</span>
+              <strong style="font-size:12.5px;">设计源文件备份</strong>
+              <span class="tag tag-aqua">ADD-ONLY</span>
+              <span class="tag tag-success">SHA-256</span>
+            </div>
+            <div class="row-nowrap">
+              <button class="btn btn-ghost btn-icon-sm">↑</button>
+              <button class="btn btn-ghost btn-icon-sm">↓</button>
+              <button class="btn btn-ghost btn-icon-sm">⧉</button>
+              <button class="btn btn-ghost btn-icon-sm" style="color:var(--danger);">✕</button>
+            </div>
+          </div>
+          <div class="dest-body">
+            <div class="path-input">
+              <input class="input" value="\\NAS-01\Archive\Design" />
+              <button class="btn btn-secondary">浏览…</button>
+            </div>
+            <div class="filter-group">
+              <div class="row" style="justify-content:space-between;">
+                <span class="mono" style="font-size:10.5px;font-weight:700;color:var(--brand-primary);">ALL OF (AND 组)</span>
+                <button class="btn btn-sm btn-ghost">+ 添加条件</button>
+              </div>
+              <div class="filter-rule">
+                <button class="not-btn" onclick="this.classList.toggle('is-active')">NOT</button>
+                <select class="select" style="height:26px;font-size:11px;"><option>扩展名</option><option>路径前缀</option><option>通配符</option></select>
+                <input class="input mono" style="height:26px;" value="psd, fig, ai" />
+                <button class="btn btn-ghost btn-icon-sm">✕</button>
+              </div>
+              <div class="filter-rule">
+                <button class="not-btn is-active" onclick="this.classList.toggle('is-active')">NOT</button>
+                <select class="select" style="height:26px;font-size:11px;"><option>路径前缀</option><option>扩展名</option><option>通配符</option></select>
+                <input class="input mono" style="height:26px;" value="cache/" />
+                <button class="btn btn-ghost btn-icon-sm">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TelemetryBar -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>TelemetryBar</span><span>Live Transfer + Stalled / Waiting States</span></div>
+        <div class="telemetry-bar">
+          <div class="row" style="justify-content:space-between;">
+            <div class="row-nowrap">
+              <span class="tag tag-aqua"><span class="dot dot-run"></span>运行中</span>
+              <strong>工作区文档镜像</strong>
+              <span class="mono" style="font-size:11px;color:var(--text-muted);">目标 2/3 · NAS 热备</span>
+            </div>
+            <div class="row-nowrap">
+              <span class="mono tnum" style="font-size:11.5px;font-weight:600;">142.8 MB/s · ETA 00:14</span>
+              <button class="btn btn-sm btn-danger-outline">停止</button>
+            </div>
+          </div>
+          <div class="progress"><div class="progress-fill" style="width:68%;"></div></div>
+          <div class="row" style="justify-content:space-between;font-size:11px;color:var(--text-secondary);">
+            <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">写入并校验：Assets\2026-Q4\KeyVisual_v3.psd</span>
+            <span class="mono tnum">1,392 / 2,048 文件 · 4.21 / 6.18 GB</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DryRunSummary & MirrorDiffTable -->
+      <div class="spec-card">
+        <div class="spec-card-label"><span>DryRunSummary &amp; MirrorDiffTable</span><span>Metrics + Deletion Guardrail</span></div>
+        <div class="metric-grid">
+          <div class="metric-cell"><span class="metric-k">源文件</span><span class="metric-v">2,048</span></div>
+          <div class="metric-cell"><span class="metric-k">已匹配</span><span class="metric-v" style="color:var(--success);">1,840</span></div>
+          <div class="metric-cell"><span class="metric-k">未匹配</span><span class="metric-v">196</span></div>
+          <div class="metric-cell"><span class="metric-k">Move 冲突</span><span class="metric-v" style="color:var(--accent-move);">12</span></div>
+        </div>
+        <div class="col" style="gap:6px;padding:10px;border:1px solid var(--danger-border);background:var(--danger-soft);border-radius:var(--radius-md);">
+          <div class="row" style="justify-content:space-between;">
+            <span class="mono tnum" style="font-size:11.5px;font-weight:700;color:var(--danger);">待删占比：312 / 480 (65%) ≥ 阈值 50%</span>
+            <span class="tag tag-danger">移至回收站</span>
+          </div>
+          <div class="progress"><div class="progress-fill is-danger" style="width:65%;"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SECTION 04: ALL APPLICATION SCREENS (PLATES 01 - 07)
+       ======================================================================== -->
+  <section id="sec-04" class="spec-section">
+    <div class="spec-sec-head">
+      <h2 class="spec-sec-title"><span class="spec-sec-num">04</span>全界面布局设计（共 7 组完整视图）</h2>
+      <span class="spec-sec-meta">100% Built from Section 02 &amp; 03 Controls · Zero Permanent Help Text</span>
+    </div>
+
+    <!-- PLATE 01: TASK WORKBENCH -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 01</span>任务工作台（常态编辑 · Sync AddOnly / Mirror / Move）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">3-Column Swiss Grid: Rail (52px) + Task List (264px) + Editor</span>
+      </div>
+      <div class="win-frame">
+        <div class="win-titlebar">
+          <div class="win-title-left">
+            <span class="spec-brand-mark"></span>
+            <span>SyncMaid</span>
+            <span class="tag">v0.2.0</span>
+          </div>
+          <div class="win-title-right">
+            <div class="switch is-on" onclick="this.classList.toggle('is-on')">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span style="font-size:11.5px;">自动触发服务：运行中</span>
+            </div>
+            <button class="btn btn-sm btn-secondary">全部运行</button>
+            <div class="win-caption-btns">
+              <button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button>
+            </div>
+          </div>
+        </div>
+        <div class="app-shell">
+          <aside class="app-rail">
+            <div class="app-rail-group">
+              <button class="rail-item is-active"><span style="font-size:14px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item"><span style="font-size:14px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item"><span style="font-size:14px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
+            </div>
+            <div class="app-rail-group">
+              <button class="rail-item"><span style="font-size:14px;">⚙</span><span style="font-size:9px;">设置</span></button>
+            </div>
+          </aside>
+          <div class="app-list-col">
+            <div class="app-list-head">
+              <strong style="font-size:12px;">任务 (4)</strong>
+              <button class="btn btn-sm btn-primary">+ 新建</button>
+            </div>
+            <div class="task-row is-active">
+              <div class="task-row-top">
+                <div class="task-row-title"><span class="dirty-dot"></span><span>工作区文档镜像</span></div>
+                <span class="tag">SYNC</span>
+              </div>
+              <div class="task-row-meta"><span>监视 10s · 2 目标</span><span class="mono tnum"><span class="dot dot-ok"></span> 19:42</span></div>
+            </div>
+            <div class="task-row">
+              <div class="task-row-top">
+                <div class="task-row-title"><span>下载目录归档</span></div>
+                <span class="tag tag-move">MOVE</span>
+              </div>
+              <div class="task-row-meta"><span>定时 · 3 目标</span><span class="mono tnum"><span class="dot dot-warn"></span> 正则未核</span></div>
+            </div>
+            <div class="task-row">
+              <div class="task-row-top">
+                <div class="task-row-title"><span>摄影原片异地冷备</span></div>
+                <span class="tag">SYNC</span>
+              </div>
+              <div class="task-row-meta"><span>手动 · 1 目标</span><span class="mono tnum"><span class="dot dot-idle"></span> 昨日</span></div>
+            </div>
+            <div class="task-row">
+              <div class="task-row-top">
+                <div class="task-row-title"><span>旧项目归档（只读）</span></div>
+                <span class="tag">LOCKED</span>
+              </div>
+              <div class="task-row-meta"><span>含未知字段</span><span class="mono tnum"><span class="dot dot-idle"></span> 只读</span></div>
+            </div>
+          </div>
+          <div class="app-main">
+            <div class="section-bar">
+              <div class="row-nowrap">
+                <strong style="font-size:15px;">工作区文档镜像</strong>
+                <span class="tag tag-warn">未保存更改</span>
+              </div>
+              <div class="row-nowrap">
+                <button class="btn btn-sm btn-ghost">放弃</button>
+                <button class="btn btn-sm btn-secondary">保存任务</button>
+                <button class="btn btn-sm btn-secondary">扫描预览</button>
+                <button class="btn btn-sm btn-primary">▶ 运行</button>
+                <button class="btn btn-sm btn-ghost" style="color:var(--danger);">删除</button>
+              </div>
+            </div>
+
+            <div class="grid-3" style="gap:10px;">
+              <div class="field">
+                <label class="field-label">任务名称</label>
+                <input class="input" value="工作区文档镜像" />
+              </div>
+              <div class="field">
+                <label class="field-label">任务类型
+                  <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+                    <span class="help-popover"><strong>Sync vs Move</strong>Sync 保留源文件并向所有匹配目标复制；Move 按目标顺序路由至首个匹配项并在校验后删除源文件。</span>
+                  </span>
+                </label>
+                <div class="segmented" style="width:100%;">
+                  <button class="seg-item is-active" style="flex:1;justify-content:center;">Sync</button>
+                  <button class="seg-item" style="flex:1;justify-content:center;" disabled>Move</button>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label">触发方式</label>
+                <div class="row-nowrap">
+                  <select class="select"><option>目录监视 (Watch)</option><option>Cron 定时</option><option>仅手动</option></select>
+                  <div class="num-unit" style="width:82px;flex-shrink:0;"><input type="text" value="10" style="width:38px;" /><span>s</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label">源目录路径</label>
+              <div class="path-input">
+                <input class="input" value="D:\Work\ActiveProjects" />
+                <button class="btn btn-secondary">浏览…</button>
+              </div>
+            </div>
+
+            <div class="section-bar" style="padding-top:4px;">
+              <span class="mono" style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--text-muted);">目标目录 (2)</span>
+              <button class="btn btn-sm btn-secondary">+ 添加目标</button>
+            </div>
+
+            <!-- Destination 1: AddOnly + FilterTree -->
+            <div class="dest-block">
+              <div class="dest-head">
+                <div class="row-nowrap">
+                  <span class="dest-idx">01</span>
+                  <strong style="font-size:12.5px;">本地 SSD 热备</strong>
+                  <div class="segmented" style="height:24px;"><button class="seg-item is-active" style="height:18px;font-size:10.5px;">Add-only</button><button class="seg-item" style="height:18px;font-size:10.5px;">Mirror</button></div>
+                  <div class="switch is-on" onclick="this.classList.toggle('is-on')"><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:11px;">SHA-256</span></div>
+                </div>
+                <div class="row-nowrap">
+                  <button class="btn btn-ghost btn-icon-sm">↑</button><button class="btn btn-ghost btn-icon-sm">↓</button><button class="btn btn-ghost btn-icon-sm">⧉</button><button class="btn btn-ghost btn-icon-sm" style="color:var(--danger);">✕</button>
+                </div>
+              </div>
+              <div class="dest-body">
+                <div class="path-input"><input class="input" value="E:\Backup\ActiveProjects" /><button class="btn btn-secondary">浏览…</button></div>
+                <div class="filter-group">
+                  <div class="row" style="justify-content:space-between;">
+                    <span class="mono" style="font-size:10.5px;font-weight:700;color:var(--brand-primary);">ALL OF (满足全部条件)</span>
+                    <button class="btn btn-sm btn-ghost">+ 添加条件</button>
+                  </div>
+                  <div class="filter-rule">
+                    <button class="not-btn">NOT</button>
+                    <select class="select" style="height:26px;font-size:11px;"><option>扩展名</option></select>
+                    <input class="input mono" style="height:26px;" value="docx, pdf, md" />
+                    <button class="btn btn-ghost btn-icon-sm">✕</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Destination 2: Mirror + Threshold + Recycle Warning -->
+            <div class="dest-block">
+              <div class="dest-head">
+                <div class="row-nowrap">
+                  <span class="dest-idx">02</span>
+                  <strong style="font-size:12.5px;">NAS 镜像归档</strong>
+                  <span class="tag tag-danger">MIRROR · 全部文件</span>
+                  <span class="tag tag-warn">网络卷不支持回收站</span>
+                </div>
+                <div class="row-nowrap">
+                  <button class="btn btn-ghost btn-icon-sm">↑</button><button class="btn btn-ghost btn-icon-sm">↓</button><button class="btn btn-ghost btn-icon-sm">⧉</button><button class="btn btn-ghost btn-icon-sm" style="color:var(--danger);">✕</button>
+                </div>
+              </div>
+              <div class="dest-body">
+                <div class="grid-3" style="gap:10px;">
+                  <div class="field" style="grid-column:span 1;">
+                    <label class="field-label">删除方式
+                      <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+                        <span class="help-popover"><strong>网络路径限制</strong>网络共享、移动盘及 FAT/exFAT 卷不支持回收站，仅可使用永久删除。</span>
+                      </span>
+                    </label>
+                    <select class="select"><option>永久删除 (Permanent)</option><option disabled>回收站 (不可用)</option></select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">删前确认阈值
+                      <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+                        <span class="help-popover"><strong>Mirror 保护机制</strong>目标现存文件 ≥ 10 且待删占比 ≥ 阈值时要求人工确认；0% 为关闭。</span>
+                      </span>
+                    </label>
+                    <div class="row-nowrap">
+                      <select class="select"><option>50% (推荐)</option><option>25%</option><option>75%</option><option>0% (关闭)</option></select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Move 专属选项预览（当任务为 Move 时显示）</label>
+                    <div class="row-nowrap" style="height:30px;font-size:11.5px;color:var(--text-muted);">
+                      <span class="tag tag-move">扁平化目录</span><span class="tag tag-move">冲突：数字后缀</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATE 02: LIVE RUN MONITOR -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 02</span>运行中实时监控态（Live Telemetry + Milestone Log）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Docked TelemetryBar · Tabular Per-Dest Counters · Collapsible Milestones</span>
+      </div>
+      <div class="win-frame">
+        <div class="win-titlebar">
+          <div class="win-title-left"><span class="spec-brand-mark"></span><span>SyncMaid</span><span class="tag tag-aqua"><span class="dot dot-run"></span>批量 1/2</span></div>
+          <div class="win-title-right">
+            <button class="btn btn-sm btn-danger-outline">停止全部</button>
+            <div class="win-caption-btns"><button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button></div>
+          </div>
+        </div>
+        <div class="app-shell-2col">
+          <aside class="app-rail">
+            <div class="app-rail-group">
+              <button class="rail-item is-active"><span style="font-size:14px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item"><span style="font-size:14px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item"><span style="font-size:14px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
+            </div>
+            <div class="app-rail-group"><button class="rail-item"><span style="font-size:14px;">⚙</span><span style="font-size:9px;">设置</span></button></div>
+          </aside>
+          <div class="app-main">
+            <div class="telemetry-bar">
+              <div class="row" style="justify-content:space-between;">
+                <div class="row-nowrap">
+                  <span class="tag tag-aqua"><span class="dot dot-run"></span>MANUAL · 目标 2/3</span>
+                  <strong style="font-size:14px;">工作区文档镜像</strong>
+                  <span class="tag">写入 + SHA-256 校验</span>
+                </div>
+                <div class="row-nowrap">
+                  <span class="mono tnum" style="font-weight:700;">142.8 MB/s · ETA 00:14 · 已用 00:31</span>
+                  <button class="btn btn-sm btn-danger">停止当前任务</button>
+                </div>
+              </div>
+              <div class="progress"><div class="progress-fill" style="width:68%;"></div></div>
+              <div class="row" style="justify-content:space-between;font-size:11.5px;color:var(--text-secondary);">
+                <span class="mono">D:\Work\ActiveProjects\Render\Scene_04_Final.exr</span>
+                <span class="mono tnum">当前文件：214.0 / 320.0 MB</span>
+              </div>
+            </div>
+
+            <table class="swiss-table">
+              <thead>
+                <tr>
+                  <th>#</th><th>目标名称</th><th>阶段 / 状态</th><th class="num-col">已复制</th><th class="num-col">未变</th><th class="num-col">已删除</th><th class="num-col">延迟</th><th class="num-col">失败</th><th class="num-col">已处理</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">01</td><td><strong>本地 SSD 热备</strong></td><td><span class="tag tag-success">SUCCEEDED</span></td>
+                  <td class="num-col">148</td><td class="num-col">1,900</td><td class="num-col">0</td><td class="num-col">0</td><td class="num-col">0</td><td class="num-col">1.84 GB</td>
+                </tr>
+                <tr class="is-selected">
+                  <td class="mono">02</td><td><strong>NAS 镜像归档</strong></td><td><span class="tag tag-aqua">SYNCING · 68%</span></td>
+                  <td class="num-col">94</td><td class="num-col">1,298</td><td class="num-col">12</td><td class="num-col" style="color:var(--warning);">2</td><td class="num-col">0</td><td class="num-col">4.21 GB</td>
+                </tr>
+                <tr>
+                  <td class="mono">03</td><td><strong>移动硬盘冷备</strong></td><td><span class="tag">WAITING</span></td>
+                  <td class="num-col">—</td><td class="num-col">—</td><td class="num-col">—</td><td class="num-col">—</td><td class="num-col">—</td><td class="num-col">—</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="spec-card" style="padding:10px 12px;gap:6px;">
+              <div class="row" style="justify-content:space-between;">
+                <span class="mono" style="font-size:10.5px;font-weight:700;color:var(--text-muted);">实时里程碑事件 (4 / 200)</span>
+                <button class="btn btn-sm btn-ghost">收起</button>
+              </div>
+              <div class="col mono" style="gap:3px;font-size:11px;">
+                <div><span style="color:var(--text-muted);">19:42:01</span> <span style="color:var(--brand-primary);">[INFO]</span> 完成源目录扫描：2,048 文件，6.18 GB</div>
+                <div><span style="color:var(--text-muted);">19:42:14</span> <span style="color:var(--success);">[INFO]</span> 目标 01「本地 SSD 热备」完成</div>
+                <div><span style="color:var(--text-muted);">19:42:29</span> <span style="color:var(--warning);">[WARN]</span> 文件被占用已延迟 (2)：~$Budget_2027.xlsx</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATE 03: DRY-RUN SOURCE PREVIEW -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 03</span>源目录过滤预览（Read-Only Dry-Run &amp; Move First-Match Routing）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Interactive Extension Chips · Instant In-Memory Filter Evaluation</span>
+      </div>
+      <div class="win-frame">
+        <div class="win-titlebar">
+          <div class="win-title-left"><span class="spec-brand-mark"></span><span>源目录预览 // 下载目录归档</span><span class="tag tag-move">MOVE 首匹配路由</span></div>
+          <div class="win-title-right">
+            <button class="btn btn-sm btn-secondary">重新扫描</button>
+            <button class="btn btn-sm btn-primary">返回编辑</button>
+          </div>
+        </div>
+        <div class="app-main" style="background:var(--bg-canvas);">
+          <div class="metric-grid">
+            <div class="metric-cell"><span class="metric-k">扫描文件总数</span><span class="metric-v">4,812</span></div>
+            <div class="metric-cell"><span class="metric-k">总目录 / 总大小</span><span class="metric-v">318 · 18.4 GB</span></div>
+            <div class="metric-cell"><span class="metric-k">命中任意目标</span><span class="metric-v" style="color:var(--success);">4,105</span></div>
+            <div class="metric-cell"><span class="metric-k">Move 竞争文件
+              <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
+                <span class="help-popover"><strong>Move 竞争文件</strong>同时被多个目标规则命中的文件，实际执行时仅由序号最靠前的目标独占。</span>
+              </span>
+            </span><span class="metric-v" style="color:var(--accent-move);">46</span></div>
+          </div>
+
+          <div class="row" style="justify-content:space-between;">
+            <div class="row">
+              <span class="mono" style="font-size:11px;color:var(--text-muted);">高频扩展名（点击快捷加入过滤）：</span>
+              <button class="chip is-active">.pdf (1,240)</button>
+              <button class="chip is-active">.zip (812)</button>
+              <button class="chip">.exe (194)</button>
+              <button class="chip">.dmg (42)</button>
+              <button class="chip">.tmp (18)</button>
+            </div>
+            <input class="input mono" style="width:240px;" placeholder="在快照中搜索相对路径…" value="invoice" />
+          </div>
+
+          <table class="swiss-table">
+            <thead>
+              <tr><th>路由顺序</th><th>目标名称</th><th class="num-col">最终归属</th><th class="num-col">被前序抢占</th><th>命中样本路径（最多 8 条）</th></tr>
+            </thead>
+            <tbody>
+              <tr class="is-selected">
+                <td class="mono">01</td><td><strong>财务票据 PDF</strong></td><td class="num-col">1,240</td><td class="num-col">0</td>
+                <td class="mono" style="font-size:11px;">2026/Q4/Invoice_1042.pdf, 2026/Q4/Invoice_1043.pdf …</td>
+              </tr>
+              <tr>
+                <td class="mono">02</td><td><strong>安装包与压缩包</strong></td><td class="num-col">960</td><td class="num-col" style="color:var(--accent-move);">46</td>
+                <td class="mono" style="font-size:11px;">Tools/SyncMaid_v0.2.zip, Docs/Archive_PDF_Pack.zip …</td>
+              </tr>
+              <tr>
+                <td class="mono">—</td><td style="color:var(--text-muted);">未命中任何目标（保留在源目录）</td><td class="num-col">707</td><td class="num-col">—</td>
+                <td class="mono" style="font-size:11px;color:var(--text-muted);">notes.txt, draft_2026.md …</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATE 04: RUN HISTORY & DIAGNOSTICS -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 04</span>运行记录与诊断（History + Classified Error Inspector）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Category Filters (All / Abnormal / Auto) · Task Filter · Error Classification</span>
+      </div>
+      <div class="win-frame">
+        <div class="win-titlebar">
+          <div class="win-title-left"><span class="spec-brand-mark"></span><span>SyncMaid</span></div>
+          <div class="win-title-right">
+            <div class="win-caption-btns"><button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button></div>
+          </div>
+        </div>
+        <div class="app-shell">
+          <aside class="app-rail">
+            <div class="app-rail-group">
+              <button class="rail-item"><span style="font-size:14px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item is-active"><span style="font-size:14px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item"><span style="font-size:14px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
+            </div>
+            <div class="app-rail-group"><button class="rail-item"><span style="font-size:14px;">⚙</span><span style="font-size:9px;">设置</span></button></div>
+          </aside>
+          <div class="app-list-col" style="width:310px;">
+            <div class="app-list-head" style="flex-direction:column;align-items:stretch;gap:8px;">
+              <div class="row" style="justify-content:space-between;">
+                <div class="segmented" data-interactive-seg>
+                  <button class="seg-item is-active">全部</button>
+                  <button class="seg-item">异常</button>
+                  <button class="seg-item">自动</button>
+                </div>
+                <button class="btn btn-sm btn-ghost">刷新</button>
+              </div>
+              <select class="select"><option>全部任务 (含已删除标记)</option><option>工作区文档镜像</option></select>
+            </div>
+            <div class="task-row is-active">
+              <div class="task-row-top">
+                <span class="task-row-title"><span class="dot dot-err"></span><span>工作区文档镜像</span></span>
+                <span class="tag tag-danger">FAILED</span>
+              </div>
+              <div class="task-row-meta"><span>WATCH · 2026-12-12 18:10</span><span class="mono tnum">12s</span></div>
+            </div>
+            <div class="task-row">
+              <div class="task-row-top">
+                <span class="task-row-title"><span class="dot dot-ok"></span><span>摄影原片异地冷备</span></span>
+                <span class="tag tag-success">SUCCEEDED</span>
+              </div>
+              <div class="task-row-meta"><span>MANUAL · 2026-12-12 14:05</span><span class="mono tnum">1m 48s</span></div>
+            </div>
+            <div class="task-row">
+              <div class="task-row-top">
+                <span class="task-row-title"><span class="dot dot-warn"></span><span>旧临时同步 <span class="tag">已删除任务</span></span></span>
+                <span class="tag tag-warn">STOPPED</span>
+              </div>
+              <div class="task-row-meta"><span>CRON · 2026-12-11 02:00</span><span class="mono tnum">4s</span></div>
+            </div>
+          </div>
+          <div class="app-main">
+            <div class="section-bar">
+              <div>
+                <strong style="font-size:15px;">工作区文档镜像</strong>
+                <div class="mono" style="font-size:11px;color:var(--text-muted);">ID: run_8f92c1 · 源: D:\Work\ActiveProjects</div>
+              </div>
+              <button class="btn btn-sm btn-secondary">打开 run-history-go.json</button>
+            </div>
+            <div class="strip strip-danger">
+              <div>
+                <strong>原因分类：权限或文件锁冲突 (Target Write Denied)</strong>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">建议：检查目标共享写入权限，或关闭正在占用目标目录的外部程序。</div>
+                <div class="mono" style="font-size:11px;margin-top:4px;color:var(--text-muted);">raw: open \\NAS-01\Archive\.~syncmaid-tmp: Access is denied.</div>
+              </div>
+            </div>
+            <table class="swiss-table">
+              <thead>
+                <tr><th>目标</th><th>状态</th><th class="num-col">复制</th><th class="num-col">未变</th><th class="num-col">删除</th><th class="num-col">延迟</th><th class="num-col">失败</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>本地 SSD 热备</td><td><span class="tag tag-success">SUCCEEDED</span></td><td class="num-col">42</td><td class="num-col">1,980</td><td class="num-col">0</td><td class="num-col">0</td><td class="num-col">0</td></tr>
+                <tr class="is-selected"><td>NAS 镜像归档</td><td><span class="tag tag-danger">FAILED</span></td><td class="num-col">0</td><td class="num-col">0</td><td class="num-col">0</td><td class="num-col">0</td><td class="num-col" style="color:var(--danger);">1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATE 05: CROSS-TASK CASCADE TOPOLOGY -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 05</span>跨任务级联拓扑（Source → Destination Matrix &amp; Cascades）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Highlights Task A Target → Task B Source Chains &amp; Overlap Checks</span>
+      </div>
+      <div class="win-frame">
+        <div class="win-titlebar">
+          <div class="win-title-left"><span class="spec-brand-mark"></span><span>SyncMaid</span></div>
+          <div class="win-title-right"><div class="win-caption-btns"><button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button></div></div>
+        </div>
+        <div class="app-shell-2col">
+          <aside class="app-rail">
+            <div class="app-rail-group">
+              <button class="rail-item"><span style="font-size:14px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item"><span style="font-size:14px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item is-active"><span style="font-size:14px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
+            </div>
+            <div class="app-rail-group"><button class="rail-item"><span style="font-size:14px;">⚙</span><span style="font-size:9px;">设置</span></button></div>
+          </aside>
+          <div class="app-main">
+            <div class="section-bar">
+              <strong style="font-size:15px;">跨任务路径拓扑</strong>
+              <span class="tag tag-move">检测到 1 条级联链路</span>
+            </div>
+            <div class="strip strip-info" style="align-items:center;">
+              <div class="row-nowrap">
+                <span class="tag tag-move">级联链路</span>
+                <span class="mono" style="font-size:12px;">[下载目录归档] → E:\Staging\Photos → [摄影原片异地冷备] → \\NAS-01\PhotoCold</span>
+              </div>
+              <button class="btn btn-sm btn-secondary">打开上游任务</button>
+            </div>
+            <table class="swiss-table">
+              <thead><tr><th>任务</th><th>源目录</th><th>目标目录</th><th>策略</th><th>关系状态</th></tr></thead>
+              <tbody>
+                <tr><td><strong>下载目录归档</strong></td><td class="mono">C:\Users\Dante\Downloads</td><td class="mono">E:\Staging\Photos</td><td><span class="tag tag-move">MOVE</span></td><td><span class="tag tag-move">级联上游</span></td></tr>
+                <tr class="is-selected"><td><strong>摄影原片异地冷备</strong></td><td class="mono">E:\Staging\Photos</td><td class="mono">\\NAS-01\PhotoCold</td><td><span class="tag">ADD-ONLY</span></td><td><span class="tag tag-move">级联下游</span></td></tr>
+                <tr><td><strong>工作区文档镜像</strong></td><td class="mono">D:\Work\ActiveProjects</td><td class="mono">E:\Backup\ActiveProjects</td><td><span class="tag tag-danger">MIRROR</span></td><td><span class="tag tag-success">路径独立</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATE 06: SETTINGS & LEGACY MIGRATION -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-aqua">PLATE 06</span>应用设置与旧版迁移（Portable Data / Autostart / Legacy Import）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Clean 2-Column Swiss Grid · 5 Locales · StartupApproved Status</span>
+      </div>
+      <div class="win-frame">
+        <div class="win-titlebar">
+          <div class="win-title-left"><span class="spec-brand-mark"></span><span>SyncMaid</span></div>
+          <div class="win-title-right"><div class="win-caption-btns"><button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button></div></div>
+        </div>
+        <div class="app-shell-2col">
+          <aside class="app-rail">
+            <div class="app-rail-group">
+              <button class="rail-item"><span style="font-size:14px;">▣</span><span style="font-size:9px;">任务</span></button>
+              <button class="rail-item"><span style="font-size:14px;">≡</span><span style="font-size:9px;">记录</span></button>
+              <button class="rail-item"><span style="font-size:14px;">⇄</span><span style="font-size:9px;">拓扑</span></button>
+            </div>
+            <div class="app-rail-group"><button class="rail-item is-active"><span style="font-size:14px;">⚙</span><span style="font-size:9px;">设置</span></button></div>
+          </aside>
+          <div class="app-main">
+            <div class="section-bar"><strong style="font-size:15px;">应用设置</strong><span class="mono" style="font-size:11px;color:var(--text-muted);">SyncMaid v0.2.0 (Pure Portable)</span></div>
+            <div class="grid-2">
+              <div class="spec-card">
+                <div class="spec-card-label"><span>常规与托盘行为</span><span>settings-go.json / locale</span></div>
+                <div class="field">
+                  <label class="field-label">界面语言</label>
+                  <select class="select">
+                    <option>简体中文 (zh-Hans)</option><option>跟随系统</option><option>English (en)</option><option>日本語 (ja)</option><option>繁體中文 (zh-Hant)</option>
+                  </select>
+                </div>
+                <div class="switch is-on" onclick="this.classList.toggle('is-on')"><span class="switch-track"><span class="switch-thumb"></span></span><span>关闭窗口时最小化到系统托盘</span></div>
+                <div class="switch" onclick="this.classList.toggle('is-on')"><span class="switch-track"><span class="switch-thumb"></span></span><span>启动时静默驻留托盘</span></div>
+                <div class="row" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--border-hairline);">
+                  <div class="switch is-on" onclick="this.classList.toggle('is-on')"><span class="switch-track"><span class="switch-thumb"></span></span><span>Windows 开机自启动</span></div>
+                  <span class="tag tag-success">StartupApproved: 已启用</span>
+                </div>
+              </div>
+              <div class="spec-card">
+                <div class="spec-card-label"><span>便携数据与旧版迁移</span><span>Data/ · Legacy Rust Import</span></div>
+                <div class="field">
+                  <label class="field-label">便携数据目录</label>
+                  <div class="path-input">
+                    <input class="input is-readonly" readonly value="D:\Tools\SyncMaid\Data" />
+                    <button class="btn btn-secondary">打开目录</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <button class="btn btn-sm btn-secondary">从磁盘重载任务与记录</button>
+                  <button class="btn btn-sm btn-secondary">重载常规设置</button>
+                </div>
+                <div class="row" style="padding-top:6px;border-top:1px solid var(--border-hairline);">
+                  <button class="btn btn-sm btn-secondary">导入旧版 tasks.json…</button>
+                  <button class="btn btn-sm btn-secondary">导入旧版 settings.json</button>
+                  <button class="btn btn-sm btn-ghost">查看旧日志</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATE 07: CRITICAL SAFETY GATES & SYSTEM INTERACTION (2x2 GRID) -->
+    <div class="plate">
+      <div class="plate-caption">
+        <div class="plate-title"><span class="tag tag-danger">PLATE 07</span>关键安全门禁与系统交互（2×2 组合视图）</div>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">Mirror Confirm · Regex Migration Review · .bak Recovery · Tray &amp; Legacy Import</span>
+      </div>
+      <div class="grid-2">
+        <!-- 7.1 Mirror Mass Delete Modal -->
+        <div class="spec-card" style="border-color:var(--danger-border);">
+          <div class="spec-card-label"><span>7.1 Mirror 大规模删前确认门禁</span><span class="tag tag-danger">WAITING CONFIRM</span></div>
+          <div class="row" style="justify-content:space-between;">
+            <strong>NAS 镜像归档 (\\NAS-01\Archive)</strong>
+            <span class="tag tag-danger">永久删除</span>
+          </div>
+          <div class="mono tnum" style="font-size:12px;color:var(--danger);font-weight:700;">将删除 312 个多余文件与 14 个空目录（占目标现有 480 文件的 65% ≥ 阈值 50%）</div>
+          <div class="progress"><div class="progress-fill is-danger" style="width:65%;"></div></div>
+          <div class="mono" style="font-size:11px;background:var(--bg-canvas);border:1px solid var(--border-hairline);padding:8px;max-height:76px;overflow:auto;">
+            <div>2025/Drafts/ (204 files)</div>
+            <div>2025/Renders/temp_001.exr</div>
+            <div>2025/Renders/temp_002.exr</div>
+          </div>
+          <div class="row" style="justify-content:flex-end;">
+            <button class="btn btn-sm btn-secondary">拒绝并中止</button>
+            <button class="btn btn-sm btn-danger">确认执行删除 (312)</button>
+          </div>
+        </div>
+
+        <!-- 7.2 Legacy Regex Migration Review Modal -->
+        <div class="spec-card" style="border-color:var(--warning-border);">
+          <div class="spec-card-label"><span>7.2 旧版正则迁移人工复核</span><span class="tag tag-warn">go-regexp-1.27.4-ucd17-v1</span></div>
+          <div class="field">
+            <label class="field-label">Go 正则表达式（默认 (?i)，\ 自动转 /）</label>
+            <input class="input mono" value="^invoices/202[4-6]/.*\.pdf$" />
+          </div>
+          <div class="grid-2" style="gap:8px;">
+            <div class="field">
+              <label class="field-label">测试样本路径 (1–16 条)</label>
+              <input class="input mono" value="invoices\2026\Q4.pdf" />
+            </div>
+            <div class="field">
+              <label class="field-label">测试结果</label>
+              <div class="row-nowrap" style="height:30px;"><span class="tag tag-success">MATCHED</span><span class="mono" style="font-size:11px;color:var(--text-muted);">AST 42/4096</span></div>
+            </div>
+          </div>
+          <div class="row" style="justify-content:flex-end;">
+            <button class="btn btn-sm btn-secondary">运行样本预览</button>
+            <button class="btn btn-sm btn-primary">确认并保存签名</button>
+          </div>
+        </div>
+
+        <!-- 7.3 Corrupt Config .bak Recovery Blocking View -->
+        <div class="spec-card" style="border-color:var(--danger-border);">
+          <div class="spec-card-label"><span>7.3 配置损坏阻断与 .bak 恢复</span><span class="tag tag-danger">WRITE BLOCKED</span></div>
+          <div class="strip strip-danger">
+            <div><strong>tasks-go.json 解析失败：</strong>已禁止写入空配置覆盖原文件。检测到有效备份 <span class="mono">tasks-go.json.bak</span>（含 4 个任务）。</div>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--text-secondary);">恢复操作将先把损坏主文件归档为 .rejected-*，再还原 .bak 并清理过期正则确认记录。</div>
+          <div class="row" style="justify-content:flex-end;">
+            <button class="btn btn-sm btn-secondary">打开 Data 目录检查</button>
+            <button class="btn btn-sm btn-primary">归档损坏文件并从 .bak 恢复</button>
+          </div>
+        </div>
+
+        <!-- 7.4 System Tray + Legacy Import Preview -->
+        <div class="spec-card">
+          <div class="spec-card-label"><span>7.4 系统托盘菜单 &amp; 旧版 tasks.json 导入预览</span><span>OS Tray / Migration</span></div>
+          <div class="grid-2" style="gap:10px;align-items:start;">
+            <div style="border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-surface);box-shadow:var(--shadow-overlay);overflow:hidden;">
+              <div style="padding:7px 10px;border-bottom:1px solid var(--border-hairline);font-size:11px;color:var(--text-muted);">SyncMaid · 自动触发运行中</div>
+              <div style="padding:7px 10px;font-size:12px;cursor:pointer;background:var(--bg-subtle);">显示主窗口</div>
+              <div style="padding:7px 10px;font-size:12px;border-top:1px solid var(--border-hairline);color:var(--danger);cursor:pointer;">退出 SyncMaid</div>
+            </div>
+            <div class="col" style="gap:6px;border:1px solid var(--border-hairline);padding:8px;border-radius:var(--radius-md);background:var(--bg-canvas);">
+              <strong style="font-size:11.5px;">导入预览 (tasks.json · 3 任务)</strong>
+              <div class="mono" style="font-size:11px;">• 原自动触发将转为「手动」<br/>• 1 个任务含旧版正则需后续复核</div>
+              <div class="row" style="justify-content:flex-end;">
+                <button class="btn btn-sm btn-primary">确认追加导入</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+function setTheme(theme, btn) {
+  document.documentElement.setAttribute('data-theme', theme);
+  updateSegGroup(btn);
+}
+function setGeometry(geom, btn) {
+  document.documentElement.setAttribute('data-geometry', geom);
+  updateSegGroup(btn);
+}
+function updateSegGroup(btn) {
+  var group = btn && btn.closest('.segmented');
+  if (!group) return;
+  group.querySelectorAll('.seg-item').forEach(function (el) {
+    el.classList.remove('is-active');
+  });
+  btn.classList.add('is-active');
+}
+function toggleHelp(btn) {
+  var wrap = btn.closest('.help-wrap');
+  if (!wrap) return;
+  var wasOpen = wrap.classList.contains('is-open');
+  document.querySelectorAll('.help-wrap.is-open').forEach(function (w) {
+    w.classList.remove('is-open');
+  });
+  if (!wasOpen) wrap.classList.add('is-open');
+}
+document.querySelectorAll('[data-interactive-seg] .seg-item').forEach(function (btn) {
+  btn.addEventListener('click', function () { updateSegGroup(btn); });
+});
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.help-wrap')) {
+    document.querySelectorAll('.help-wrap.is-open').forEach(function (w) {
+      w.classList.remove('is-open');
+    });
+  }
+});
+</script>
+</body>
+</html>
