@@ -99,7 +99,7 @@ type GeometrySpec struct {
     ActiveBarWidth float32 // 3px (Aqua Splash 活跃边条)
     ControlHeight  float32 // 30px
     ControlHeightS float32 // 26px
-    RailWidth      float32 // 52px
+    RailWidth      float32 // 68px
     TaskListWidth  float32 // 264px
     UseShadows     bool    // Swiss: false (纯 1px 描边), Modern: true
 }
@@ -225,7 +225,7 @@ sequenceDiagram
 
 | 设计稿模块 | Go 目标文件 | 核心输入 Props / 状态切片 | 关键交互与约束 |
 | --- | --- | --- | --- |
-| **Plate 01** 任务工作台 | `views/workbench.go` | `Library`, `SelectedTaskID`, `Draft`, `EditingTaskInfo`, `EditingDestID`, `LiveRun` | 三栏摘要优先工作台：标题栏主色「全部运行」（浅色/暗色与 0px/4px 仅放设置页）；默认展现基础信息摘要 + 可点击跳转历史的上次运行条 + 折叠目标卡，支持原地展开编辑；运行中禁用编辑与保存；`UnknownFields` 锁定只读 |
+| **Plate 01** 任务工作台 | `views/workbench.go` | `Library`, `SelectedTaskID`, `Draft`, `EditingTaskInfo`, `EditingDestID`, `LiveRun` | 三栏摘要优先工作台：左导航轨（68px，18px 图标 + 13px 正文号文字）；标题栏主色「全部运行」（浅色/暗色与 0px/4px 仅放设置页）；默认展现基础信息摘要 + 可点击跳转历史的上次运行条 + 折叠目标卡，支持原地展开编辑；运行中禁用编辑与保存；`UnknownFields` 锁定只读 |
 | **Plate 02** 实时监控态 | `views/workbench.go` (Docked) | `LiveRunSnapshot`, `BatchQueue` | 顶部停靠 `TelemetryBar`，目标进度虚实表格 + 可折叠 200 条里程碑日志 |
 | **Plate 03** 源目录过滤预览 | `views/dryrun.go` + `views/workbench.go` | `DryRunState` (`*appcore.RoutePreview`) | 开启预览时自动收起左侧任务列表列，主区左右/上下分栏联动（左/上：任务与规则编辑器；右/下：预览面板含「关闭预览」按钮）；改规则或调序即刻通过 `EvaluateSourceSnapshot` 内存重算，支持点击扩展名芯片快捷切换过滤 |
 | **Plate 04** 运行记录与诊断 | `views/history.go` | `RunHistoryData`, `HistoryFilter` | `全部/异常/自动` 分段过滤 + 任务筛选 + `ClassifySyncError` 结构化提示 |
