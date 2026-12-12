@@ -1,0 +1,27 @@
+package theme
+
+import "testing"
+
+func TestThemePresetsOrthogonal(t *testing.T) {
+	lightSharp := NewSpec(false, SwissLight(), SwissSharpGeometry())
+	darkSoft := NewSpec(true, SwissDark(), ModernSoftGeometry())
+
+	if lightSharp.Geometry.RadiusMD != 0 || lightSharp.Geometry.UseShadows {
+		t.Fatalf("expected sharp 0px geometry without shadows, got %+v", lightSharp.Geometry)
+	}
+	if darkSoft.Geometry.RadiusMD != 4 || !darkSoft.Geometry.UseShadows {
+		t.Fatalf("expected modern 4px geometry with shadows, got %+v", darkSoft.Geometry)
+	}
+
+	lt := lightSharp.ToMyGoTheme()
+	dt := darkSoft.ToMyGoTheme()
+	if lt.Dark || !dt.Dark {
+		t.Fatalf("ToMyGoTheme dark flag mismatch: light=%v dark=%v", lt.Dark, dt.Dark)
+	}
+	if lt.Radius != 0 || dt.Radius != 4 {
+		t.Fatalf("ToMyGoTheme radius mismatch: light=%v dark=%v", lt.Radius, dt.Radius)
+	}
+	if !lt.ScrollbarStyle.Square || dt.ScrollbarStyle.Square {
+		t.Fatalf("expected square scrollbar only in sharp geometry")
+	}
+}
