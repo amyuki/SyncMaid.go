@@ -1,116 +1,140 @@
 package ui
 
 import (
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
+	"encoding/json"
+	"path/filepath"
+
 	"syncmaid/internal/appcore"
+	"syncmaid/internal/atomicfile"
+	"syncmaid/internal/ui/state"
+	"syncmaid/internal/winutil"
+
+	"github.com/egoist/mygo"
 )
 
-func (a *application) beginImport() {
-	s := &a.manual
-	if s.busy() || s.dirty || a.cards.editor || a.tasks == nil || a.taskError != nil {
-		return
-	}
-	previous := s.phase
-	a.importError = nil
-	title := a.tr("选择旧任务 JSON 或备份")
-	library := a.tasks
-	type importChoice struct {
-		preview *appcore.LegacyImport
-	}
-	runDialog(a, func() (importChoice, error) {
-		paths, err := e2eDialogOpen(mygo.OpenDialogOptions{Parent: a.window, Title: title})
-		var out importChoice
-		if err == nil && len(paths) > 0 {
-			out.preview, err = appcore.ReadLegacyImport(paths[0], library)
+func (ctrl *Controller) pickAndPreviewLegacyTasks() {
+	go func() {
+		defaultDir := ctrl.install.LegacyData
+		if defaultDir == "" {
+			defaultDir = ctrl.install.Directory
 		}
-		return out, err
-	}, func(res importChoice, err error) {
-		if a.quitPending {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Parent:      ctrl.win,
+			Title:       ctrl.t("导入旧版 tasks.json"),
+			DefaultPath: defaultDir,
+			Filters:     []mygo.FileFilter{{Name: "tasks.json", Extensions: []string{"json"}}},
+		})
+		if err != nil || len(paths) == 0 {
 			return
 		}
-		if err != nil {
-			a.importError = err
-			s.message = messagef("导入拒绝，旧文件和任务库未修改：%s", err.Error())
-		} else if res.preview != nil {
-			a.importPreview = res.preview
-			a.importPrevious = previous
-			a.importError = nil
-			s.phase = manualImporting
-			a.settingsOpen = false
-			a.topologyOpen = false
-			a.historyOpen = false
-		}
-	})
-}
-func (a *application) cancelImport() {
-	if a.manual.phase != manualImporting {
-		return
-	}
-	a.discardImportPreview()
-	a.finishAsyncStep(true)
-}
-func (a *application) discardImportPreview() {
-	a.importPreview = nil
-	a.importError = nil
-	a.manual.phase = a.importPrevious
-}
-func (a *application) confirmImport() {
-	if a.manual.phase != manualImporting || a.importPreview == nil || a.taskError != nil {
-		return
-	}
-	p, library := a.importPreview, a.tasks
-	a.manual.phase = manualSaving
-	go func() {
-		next, err := library.AppendImport(p)
-		a.window.Update(func() {
-			a.manual.phase = manualImporting
+		imp, err := appcore.ReadLegacyImport(paths[0], ctrl.st.Library)
+		ctrl.dispatch(func() {
 			if err != nil {
-				a.importError = err
-				a.taskError = err
-				a.pauseQuitAfterTaskError()
+				ctrl.setToast(err.Error(), true, false)
 				return
 			}
-			a.tasks = next
-			a.importPreview = nil
-			a.manual.phase = a.importPrevious
-			a.selectManual(p.Tasks[0].ID)
-			a.manual.message = messagef("已追加导入 %d 个任务；全部为手动触发，尚未运行。", len(p.Tasks))
-			a.syncWatches()
-			a.finishAsyncStep(false)
+			ctrl.st.Modal = state.ModalState{
+				Kind:         state.ModalLegacyImport,
+				LegacyImport: imp,
+			}
 		})
 	}()
 }
-func (a *application) importView(c *ui.Context) {
-	p := a.importPreview
-	porcelainScroll(c, &a.scrolls.legacyImport, func() {
-		ui.Column(c).FillWidth().Gap(10).Padding(20).Children(func() {
-			ui.Text(c, a.tr("旧任务导入预览")).FontSize(22).Bold()
-			ui.Text(c, p.Path)
-			ui.Text(c, a.tr("确认将追加任务，不覆盖现有任务；旧主文件和备份均不修改。"))
-			ui.Text(c, a.tr("所有导入任务将设为 Manual，原自动触发配置会被替换。不会自动执行。"))
-			ui.Text(c, a.tr("运行前必须退出旧 Rust 版；Go 的锁不能阻止旧版同时操作文件。"))
-			ui.Text(c, a.tr("未知类型整份拒绝；可保留的未知成员或旧非空正则不会获得运行许可。文件系统条件仍在运行时检查。"))
-			for i, t := range p.Tasks {
-				ui.Text(c, t.Name+" · "+string(t.Kind)).Bold()
-				ui.Text(c, string(t.ID)).FontSize(12)
-				ui.Text(c, t.SourcePath)
-				if issue := p.Issues[i]; issue != nil {
-					ui.Text(c, a.tr("保留但存在运行限制：")+issue.Error())
-				} else {
-					ui.Text(c, a.tr("当前功能支持；尚未验证实际文件夹。"))
-				}
-				for _, d := range t.Destinations {
-					ui.Text(c, d.Name+" · "+string(d.Strategy)+" · "+d.Target.Path)
-				}
-			}
-			if a.importError != nil {
-				ui.Text(c, a.tr("保存失败或结果待核对，预览保留。取消后重新载入任务库，勿重复提交：")+a.importError.Error())
-			}
-			ui.Row(c).Gap(8).Children(func() {
-				porcelainButton(c, a.tr("取消导入")).Disabled(a.manual.phase != manualImporting).OnClick(a.cancelImport)
-				ribbonInkButton(c, a.tr("确认追加并设为手动"), a.manual.phase != manualImporting || a.taskError != nil).OnClick(a.confirmImport)
-			})
+
+func (ctrl *Controller) confirmLegacyImport() {
+	imp := ctrl.st.Modal.LegacyImport
+	if imp == nil || ctrl.st.Library == nil {
+		ctrl.st.Modal = state.ModalState{}
+		return
+	}
+	nextLib, err := ctrl.st.Library.AppendImport(imp)
+	if err != nil {
+		ctrl.setToast(err.Error(), true, false)
+		return
+	}
+	ctrl.st.Library = nextLib
+	ctrl.st.Modal = state.ModalState{}
+	if len(imp.Tasks) > 0 {
+		ctrl.st.ForceSelectTask(imp.Tasks[len(imp.Tasks)-1].ID)
+	}
+	ctrl.rebuildSchedulers()
+	ctrl.setToast(ctrl.t("已导入旧版任务"), false, false)
+}
+
+func (ctrl *Controller) importLegacySettings() {
+	go func() {
+		defaultDir := ctrl.install.LegacyData
+		if defaultDir == "" {
+			defaultDir = ctrl.install.Directory
+		}
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Parent:      ctrl.win,
+			Title:       ctrl.t("导入旧版 settings.json"),
+			DefaultPath: defaultDir,
+			Filters:     []mygo.FileFilter{{Name: "settings.json", Extensions: []string{"json"}}},
 		})
-	}).Grow(1).FillWidth()
+		if err != nil || len(paths) == 0 {
+			return
+		}
+		ver, err := atomicfile.ReadRegular(paths[0], 64*1024)
+		if err != nil {
+			ctrl.dispatch(func() { ctrl.setToast(err.Error(), true, false) })
+			return
+		}
+		if ver.Info == nil {
+			ctrl.dispatch(func() { ctrl.setToast("settings.json not found", true, false) })
+			return
+		}
+		var raw struct {
+			CloseToTray    *bool `json:"close_to_tray"`
+			StartMinimized *bool `json:"start_minimized"`
+			ClosePascal    *bool `json:"CloseToTray"`
+			StartPascal    *bool `json:"StartMinimized"`
+		}
+		if err := json.Unmarshal(ver.Data, &raw); err != nil {
+			ctrl.dispatch(func() { ctrl.setToast(err.Error(), true, false) })
+			return
+		}
+		ctrl.dispatch(func() {
+			next := ctrl.st.Settings
+			if raw.CloseToTray != nil {
+				next.CloseToTray = *raw.CloseToTray
+			} else if raw.ClosePascal != nil {
+				next.CloseToTray = *raw.ClosePascal
+			}
+			if raw.StartMinimized != nil {
+				next.StartMinimized = *raw.StartMinimized
+			} else if raw.StartPascal != nil {
+				next.StartMinimized = *raw.StartPascal
+			}
+			if ctrl.settingsStore != nil {
+				if err := ctrl.settingsStore.Save(next); err != nil {
+					ctrl.setToast(err.Error(), true, false)
+					return
+				}
+				ctrl.st.Settings = ctrl.settingsStore.Value
+			} else {
+				ctrl.st.Settings = next
+			}
+			ctrl.setToast(ctrl.t("已导入旧版常规设置"), false, false)
+		})
+	}()
+}
+
+func (ctrl *Controller) openLegacyLog() {
+	if ctrl.install.LegacyData == "" {
+		return
+	}
+	logPath := filepath.Join(ctrl.install.LegacyData, "syncmaid.log")
+	if ver, err := atomicfile.ReadRegular(logPath, 1<<20); err == nil && ver.Info != nil {
+		_ = mygo.Shell.OpenPath(logPath)
+		return
+	}
+	statusPath := filepath.Join(ctrl.install.LegacyData, "status.json")
+	if ver, err := atomicfile.ReadRegular(statusPath, 1<<20); err == nil && ver.Info != nil {
+		_ = mygo.Shell.OpenPath(statusPath)
+		return
+	}
+	_ = winutil.PrepareDataDirectory(ctrl.install.Data)
+	_ = mygo.Shell.OpenPath(ctrl.install.Directory)
 }
