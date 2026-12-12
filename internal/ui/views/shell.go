@@ -165,7 +165,13 @@ func renderNavRail(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions
 		AlignItems(ui.Center).
 		Justify(ui.SpaceBetween).
 		Children(func() {
-			ui.Column(c).AlignItems(ui.Center).Gap(s.Space(1)).Children(func() {
+			topZ := 2
+			bottomZ := 1
+			if st.ActiveNav == state.NavSettings {
+				topZ = 1
+				bottomZ = 2
+			}
+			ui.Column(c).Key("rail-top-group").ZIndex(topZ).AlignItems(ui.Center).Gap(s.Space(1)).Children(func() {
 				if kit.RailItem(c, s, "▣", act.tr("任务"), st.ActiveNav == state.NavTasks).Clicked() && act.OnNavigate != nil {
 					act.OnNavigate(state.NavTasks)
 				}
@@ -176,7 +182,7 @@ func renderNavRail(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions
 					act.OnNavigate(state.NavTopology)
 				}
 			})
-			ui.Column(c).AlignItems(ui.Center).Gap(s.Space(1)).Children(func() {
+			ui.Column(c).Key("rail-bottom-group").ZIndex(bottomZ).AlignItems(ui.Center).Gap(s.Space(1)).Children(func() {
 				if kit.RailItem(c, s, "⚙", act.tr("设置"), st.ActiveNav == state.NavSettings).Clicked() && act.OnNavigate != nil {
 					act.OnNavigate(state.NavSettings)
 				}
@@ -193,16 +199,41 @@ func renderMainContent(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 			if st.LoadErr != nil {
 				renderLoadErrorBanner(c, s, st, act)
 			}
+			viewKey := "view-tasks"
 			switch st.ActiveNav {
-			case state.NavTasks:
-				renderWorkbenchView(c, s, st, act)
 			case state.NavHistory:
-				renderHistoryView(c, s, st, act)
+				viewKey = "view-history"
 			case state.NavTopology:
-				renderTopologyView(c, s, st, act)
+				viewKey = "view-topology"
 			case state.NavSettings:
-				renderSettingsView(c, s, st, act)
+				viewKey = "view-settings"
 			}
+			ui.Column(c).
+				Key("view-stage").
+				WidthPercent(100).
+				Grow(1).
+				Basis(0).
+				Clip().
+				Children(func() {
+					ui.Column(c).
+						Key(viewKey).
+						WidthPercent(100).
+						Grow(1).
+						Basis(0).
+						Transition(s.Motion.ViewCrossfade).
+						Children(func() {
+							switch st.ActiveNav {
+							case state.NavTasks:
+								renderWorkbenchView(c, s, st, act)
+							case state.NavHistory:
+								renderHistoryView(c, s, st, act)
+							case state.NavTopology:
+								renderTopologyView(c, s, st, act)
+							case state.NavSettings:
+								renderSettingsView(c, s, st, act)
+							}
+						})
+				})
 		})
 }
 

@@ -24,11 +24,19 @@ type MotionSpec struct {
 	OverlayFade   ui.ElementTransition
 	BackdropFade  ui.ElementTransition
 	PopoverFade   ui.ElementTransition
+	ViewCrossfade ui.ElementTransition
 }
 
 // SwissMotion returns smooth, visually readable architectural transition presets (160ms–320ms, EaseOut).
 func SwissMotion() MotionSpec {
 	return MotionSpec{
+		ViewCrossfade: ui.ElementTransition{
+			Duration:     150 * time.Millisecond,
+			ExitDuration: 100 * time.Millisecond,
+			Ease:         ui.EaseOut,
+			Enter:        &ui.Motion{Y: 4, Opacity: 0},
+			Exit:         &ui.Motion{Opacity: 0},
+		},
 		ColorHover: ui.ElementTransition{
 			Duration: 160 * time.Millisecond,
 			Ease:     ui.EaseOut,
@@ -104,7 +112,7 @@ func (m MotionSpec) ActiveBarMatch(scope string) ui.ElementTransition {
 	return ui.ElementTransition{
 		Animation: &ui.Animation{
 			Spring: ui.SpringOptions{
-				Duration: 240 * time.Millisecond,
+				Duration: 160 * time.Millisecond,
 				Bounce:   0,
 			},
 		},

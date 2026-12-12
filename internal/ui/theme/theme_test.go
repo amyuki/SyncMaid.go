@@ -33,4 +33,7 @@ func TestThemePresetsOrthogonal(t *testing.T) {
 	if lightSharp.Motion.ActiveBarMatch("task-list").Match == nil {
 		t.Fatalf("expected matched-geometry key for sidebar active bar")
 	}
+	if lightSharp.Motion.ViewCrossfade.Duration <= 0 {
+		t.Fatalf("expected initialized ViewCrossfade transition, got %+v", lightSharp.Motion.ViewCrossfade)
+	}
 }

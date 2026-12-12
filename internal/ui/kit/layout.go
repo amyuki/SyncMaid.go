@@ -65,6 +65,7 @@ func SectionBar(c *ui.Context, s *theme.Spec, left func(), right func()) ui.Elem
 // RailItem renders a navigation rail item with a 3px Aqua Splash active left bar.
 func RailItem(c *ui.Context, s *theme.Spec, glyph string, label string, active bool) ui.Element {
 	el := ui.ButtonBase(c).
+		Key("rail-" + glyph).
 		Width(60).
 		Height(54).
 		Radius(s.Geometry.RadiusSM).
@@ -77,16 +78,25 @@ func RailItem(c *ui.Context, s *theme.Spec, glyph string, label string, active b
 	fg := s.Colors.TextMuted
 	if active {
 		el.Background(s.Colors.Surface)
+		el.ZIndex(2)
 		fg = s.Colors.TextPrimary
-		el.Draw(func(p *ui.Painter, r ui.Rect) {
-			p.Fill(ui.Rect{X: r.X, Y: r.Y + 6, W: s.Geometry.ActiveBarWidth, H: r.H - 12}, s.Colors.Aqua, 0)
-		})
 	} else if el.Hovered() {
 		el.Background(s.Colors.Hover)
 		fg = s.Colors.TextPrimary
 	}
 
 	el.Children(func() {
+		if active {
+			ui.Box(c).
+				Key("rail-active-indicator").
+				Absolute().
+				Left(0).
+				Top(6).
+				Bottom(6).
+				Width(s.Geometry.ActiveBarWidth).
+				Background(s.Colors.Aqua).
+				Transition(s.Motion.ActiveBarMatch("nav-rail"))
+		}
 		ui.Column(c).AlignItems(ui.Center).Justify(ui.Center).Gap(3).Children(func() {
 			ui.Text(c, glyph).Font(s.FontMono).FontSize(18).TextColor(fg)
 			ui.Text(c, label).Font(s.FontSans).FontSize(13).FontWeight(600).TextColor(fg).SingleLine()
