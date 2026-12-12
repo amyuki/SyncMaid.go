@@ -161,13 +161,15 @@ type AppState struct {
     DataDir       string
 
     // 2. UI 视图与编辑态
-    ActiveNav      NavSection
-    SelectedTaskID taskconfig.ID
-    Draft          *TaskDraft                // 含 FilterEditor 投影、Dirty 标记、校验错误
-    DryRun         *DryRunState              // *appcore.RoutePreview + 搜索词 + 选中过滤芯片
-    HistoryFilter  HistoryFilterState        // Category (All|Abnormal|Auto) + TaskID + SelectedRunID
-    ThemeDark      bool
-    GeometryModern bool
+    ActiveNav       NavSection
+    SelectedTaskID  taskconfig.ID
+    Draft           *TaskDraft                // 含 FilterEditor 投影、Dirty 标记、校验错误
+    EditingTaskInfo bool                      // 主工作区基础信息原地编辑展开态
+    EditingDestID   taskconfig.ID             // 主工作区当前展开编辑的目标 ID
+    DryRun          *DryRunState              // *appcore.RoutePreview + 搜索词 + 选中过滤芯片
+    HistoryFilter   HistoryFilterState        // Category (All|Abnormal|Auto) + TaskID + SelectedRunID
+    ThemeDark       bool
+    GeometryModern  bool
 
     // 3. 单一模态判别联合（同一时刻至多一个阻断弹窗）
     Modal ModalState
@@ -223,23 +225,24 @@ sequenceDiagram
 
 | 设计稿模块 | Go 目标文件 | 核心输入 Props / 状态切片 | 关键交互与约束 |
 | --- | --- | --- | --- |
-| **Plate 01** 任务工作台 | `views/workbench.go` | `Library`, `SelectedTaskID`, `Draft`, `LiveRun` | 三栏布局（Rail 52px + 任务列表 264px + 编辑器）；`UnknownFields` 任务全表单锁定只读 |
+| **Plate 01** 任务工作台 | `views/workbench.go` | `Library`, `SelectedTaskID`, `Draft`, `EditingTaskInfo`, `EditingDestID`, `LiveRun` | 三栏摘要优先工作台：标题栏主色「全部运行」（浅色/暗色与 0px/4px 仅放设置页）；默认展现基础信息摘要 + 可点击跳转历史的上次运行条 + 折叠目标卡，支持原地展开编辑；运行中禁用编辑与保存；`UnknownFields` 锁定只读 |
 | **Plate 02** 实时监控态 | `views/workbench.go` (Docked) | `LiveRunSnapshot`, `BatchQueue` | 顶部停靠 `TelemetryBar`，目标进度虚实表格 + 可折叠 200 条里程碑日志 |
 | **Plate 03** 源目录过滤预览 | `views/dryrun.go` | `DryRunState` (`*appcore.RoutePreview`) | 只读扫描；点击扩展名芯片实时调用 `EvaluateSourceSnapshot` 重算归属与 Move 竞争 |
 | **Plate 04** 运行记录与诊断 | `views/history.go` | `RunHistoryData`, `HistoryFilter` | `全部/异常/自动` 分段过滤 + 任务筛选 + `ClassifySyncError` 结构化提示 |
-| **Plate 05** 跨任务级联拓扑 | `views/topology.go` | `Library.Tasks`, `state.BuildTopology` | 识别并高亮「Task A 目标 → Task B 源」级联链路，支持点击跳转上游任务 |
+| **Plate 05** 跨任务级联拓扑 | `views/topology.go` | `Library.Tasks`, `state.BuildTopologyLayers` | 上方提供分层可视化关系图（`TopologyGraph` 正交连线 + 可点击任务节点跳转），下方保留路径映射表 |
 | **Plate 06** 应用设置与迁移 | `views/settings.go` | `CommonSettings`, `StartupStatus`, `LocaleTag` | 5 语切换实时生效、`StartupApproved` 状态展示、便携 `Data/` 打开与重载、旧版导入 |
 | **Plate 07** 门禁与恢复宿主 | `views/modals.go` | `ModalState`, `LoadErr` | `MirrorDiffTable`、正则样本测试器、`.bak` 损坏恢复阻断面板、`tasks.json` 导入预览 |
 
 ### 5.1 七个业务自定义控件（`internal/ui/widgets`）
 
-1. `TaskRow`：渲染任务名、未保存黄点、`SYNC`/`MOVE` 标签、触发摘要、目标数、上次状态点与时间戳、左侧 `3px` Aqua Splash 激活条及悬停快捷运行按钮。
+1. `TaskRow`：渲染任务名、未保存黄点、`SYNC`/`MOVE` 标签、触发摘要、目标数、上次状态点与时间戳、左侧 `3px` Aqua Splash 激活条（移除重复的列表行内运行三角按钮，统一由标题栏「全部运行」与任务主区「运行」触发）。
 2. `TriggerControl`：切换 `manual` / `scheduled` / `watch`；Cron 输入框内联调用 `appcore.ParseScheduled` 显示下次本地执行时间；Watch 绑定 `1–600s` 整数并配 `?` 气泡。
-3. `DestinationBlock`：序号徽章（`01`、`02`）、上移/下移/复制/删除按钮、策略切换（`AddOnly`/`Mirror` 或 `Move`）、`VerifyContents` 开关、`DeleteMode`（探测卷不支持回收站时标黄提示）与 `MassDeleteThreshold` 预设/自定义百分比。
+3. `DestinationBlock`：支持折叠摘要态与原地展开编辑态（运行中禁用编辑）；包含序号徽章（`01`、`02`）、上移/下移/复制/删除按钮、策略切换、校验/删除/冲突选项。
 4. `FilterTree`：投影 `appcore.FilterEditor`（`FilterAll` / `FilterNone` / `FilterGrouped` / `FilterReadOnly`）；仅在非 `ReadOnly` 下允许增删改，遇到 `FilterReadOnly` 原样锁定并展示只读标签。
 5. `TelemetryBar`：任务名、目标序号、阶段文案、等宽单行当前路径、`RazorProgress`、`142.8 MB/s · ETA`、`Stalled` / `WaitingConfirm` 警告色态与 `停止` 按钮。
 6. `DryRunSummary`：4 格等宽指标网格（源文件、已匹配、未匹配、Move 竞争数）+ 可点击扩展名过滤芯片。
 7. `MirrorDiffTable`：待删文件占比进度条（`312 / 480 · 65%`）+ 删除模式标签 + 按目录聚合/展开的虚拟化文件清单。
+8. `TopologyGraph`：分层可点击任务节点图 + `ui.Painter` 正交连线，展示跨任务级联路径并支持点击节点直达对应任务。
 
 ### 5.2 响应式窗口断点
 

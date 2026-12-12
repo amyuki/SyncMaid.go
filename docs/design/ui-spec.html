@@ -1384,7 +1384,7 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
           <div class="task-row is-active">
             <div class="task-row-top">
               <div class="task-row-title"><span class="dirty-dot" title="未保存修改"></span><span>工作区文档镜像</span></div>
-              <div class="row-nowrap"><span class="tag">SYNC</span><button class="btn btn-sm btn-primary">▶</button></div>
+              <span class="tag">SYNC</span>
             </div>
             <div class="task-row-meta">
               <span>监视 10s · 2 目标</span>
@@ -1394,7 +1394,7 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
           <div class="task-row">
             <div class="task-row-top">
               <div class="task-row-title"><span>下载目录分类归档</span></div>
-              <div class="row-nowrap"><span class="tag tag-move">MOVE</span><button class="btn btn-sm btn-secondary">▶</button></div>
+              <span class="tag tag-move">MOVE</span>
             </div>
             <div class="task-row-meta">
               <span>定时 0 2 * * * · 3 目标</span>
@@ -1540,7 +1540,7 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
               <span class="switch-track"><span class="switch-thumb"></span></span>
               <span style="font-size:11.5px;">自动触发服务：运行中</span>
             </div>
-            <button class="btn btn-sm btn-secondary">全部运行</button>
+            <button class="btn btn-sm btn-primary">全部运行</button>
             <div class="win-caption-btns">
               <button class="win-cap">—</button><button class="win-cap">□</button><button class="win-cap is-close">✕</button>
             </div>
@@ -1595,65 +1595,49 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
             <div class="section-bar">
               <div class="row-nowrap">
                 <strong style="font-size:15px;">工作区文档镜像</strong>
-                <span class="tag tag-warn">未保存更改</span>
+                <span class="tag">SYNC</span>
               </div>
               <div class="row-nowrap">
-                <button class="btn btn-sm btn-ghost">放弃</button>
-                <button class="btn btn-sm btn-secondary">保存任务</button>
+                <button class="btn btn-sm btn-secondary">编辑任务</button>
                 <button class="btn btn-sm btn-secondary">扫描预览</button>
                 <button class="btn btn-sm btn-primary">▶ 运行</button>
                 <button class="btn btn-sm btn-ghost" style="color:var(--danger);">删除</button>
               </div>
             </div>
 
-            <div class="grid-3" style="gap:10px;">
-              <div class="field">
-                <label class="field-label">任务名称</label>
-                <input class="input" value="工作区文档镜像" />
-              </div>
-              <div class="field">
-                <label class="field-label">任务类型
-                  <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
-                    <span class="help-popover"><strong>Sync vs Move</strong>Sync 保留源文件并向所有匹配目标复制；Move 按目标顺序路由至首个匹配项并在校验后删除源文件。</span>
-                  </span>
-                </label>
-                <div class="segmented" style="width:100%;">
-                  <button class="seg-item is-active" style="flex:1;justify-content:center;">Sync</button>
-                  <button class="seg-item" style="flex:1;justify-content:center;" disabled>Move</button>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field-label">触发方式</label>
-                <div class="row-nowrap">
-                  <select class="select"><option>目录监视 (Watch)</option><option>Cron 定时</option><option>仅手动</option></select>
-                  <div class="num-unit" style="width:82px;flex-shrink:0;"><input type="text" value="10" style="width:38px;" /><span>s</span></div>
-                </div>
-              </div>
+            <!-- Read-only Basic Info Summary -->
+            <div class="metric-grid" style="grid-template-columns:2fr 1fr 1fr;">
+              <div class="metric-cell"><span class="metric-k">源目录</span><span class="mono" style="font-size:12px;">D:\Work\ActiveProjects</span></div>
+              <div class="metric-cell"><span class="metric-k">触发方式</span><span class="mono" style="font-size:12px;">目录监视 · 静默 10s</span></div>
+              <div class="metric-cell"><span class="metric-k">目标数量</span><span class="mono tnum" style="font-size:12px;">2 个目标（Add-only + Mirror）</span></div>
             </div>
 
-            <div class="field">
-              <label class="field-label">源目录路径</label>
-              <div class="path-input">
-                <input class="input" value="D:\Work\ActiveProjects" />
-                <button class="btn btn-secondary">浏览…</button>
+            <!-- Clickable Last Run Result Strip -->
+            <div class="strip strip-warn" style="cursor:pointer;">
+              <div class="row-nowrap">
+                <span class="dot dot-err"></span>
+                <strong>上次运行：失败</strong>
+                <span class="mono tnum" style="font-size:11.5px;color:var(--text-secondary);">2026-12-12 18:10 · 12s · 已复制 3 · 失败 1 (Access is denied)</span>
               </div>
+              <button class="btn btn-sm btn-ghost">查看记录 →</button>
             </div>
 
             <div class="section-bar" style="padding-top:4px;">
-              <span class="mono" style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--text-muted);">目标目录 (2)</span>
+              <span class="mono" style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--text-muted);">目标目录 (2) · 运行中自动锁定编辑与保存</span>
               <button class="btn btn-sm btn-secondary">+ 添加目标</button>
             </div>
 
-            <!-- Destination 1: AddOnly + FilterTree -->
+            <!-- Destination 1: In-place Expanded Editor -->
             <div class="dest-block">
               <div class="dest-head">
                 <div class="row-nowrap">
                   <span class="dest-idx">01</span>
                   <strong style="font-size:12.5px;">本地 SSD 热备</strong>
-                  <div class="segmented" style="height:24px;"><button class="seg-item is-active" style="height:18px;font-size:10.5px;">Add-only</button><button class="seg-item" style="height:18px;font-size:10.5px;">Mirror</button></div>
-                  <div class="switch is-on" onclick="this.classList.toggle('is-on')"><span class="switch-track"><span class="switch-thumb"></span></span><span style="font-size:11px;">SHA-256</span></div>
+                  <span class="tag tag-aqua">ADD-ONLY</span>
+                  <span class="tag tag-success">SHA-256</span>
                 </div>
                 <div class="row-nowrap">
+                  <button class="btn btn-sm btn-secondary">收起</button>
                   <button class="btn btn-ghost btn-icon-sm">↑</button><button class="btn btn-ghost btn-icon-sm">↓</button><button class="btn btn-ghost btn-icon-sm">⧉</button><button class="btn btn-ghost btn-icon-sm" style="color:var(--danger);">✕</button>
                 </div>
               </div>
@@ -1674,45 +1658,18 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
               </div>
             </div>
 
-            <!-- Destination 2: Mirror + Threshold + Recycle Warning -->
+            <!-- Destination 2: Collapsed Summary Card -->
             <div class="dest-block">
-              <div class="dest-head">
-                <div class="row-nowrap">
+              <div class="dest-head" style="border-bottom:none;background:var(--bg-surface);">
+                <div class="row-nowrap" style="min-width:0;flex:1;">
                   <span class="dest-idx">02</span>
                   <strong style="font-size:12.5px;">NAS 镜像归档</strong>
-                  <span class="tag tag-danger">MIRROR · 全部文件</span>
-                  <span class="tag tag-warn">网络卷不支持回收站</span>
+                  <span class="tag tag-danger">MIRROR</span>
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">\\NAS-01\Archive · 永久删除 · 阈值 50%</span>
                 </div>
                 <div class="row-nowrap">
+                  <button class="btn btn-sm btn-secondary">编辑</button>
                   <button class="btn btn-ghost btn-icon-sm">↑</button><button class="btn btn-ghost btn-icon-sm">↓</button><button class="btn btn-ghost btn-icon-sm">⧉</button><button class="btn btn-ghost btn-icon-sm" style="color:var(--danger);">✕</button>
-                </div>
-              </div>
-              <div class="dest-body">
-                <div class="grid-3" style="gap:10px;">
-                  <div class="field" style="grid-column:span 1;">
-                    <label class="field-label">删除方式
-                      <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
-                        <span class="help-popover"><strong>网络路径限制</strong>网络共享、移动盘及 FAT/exFAT 卷不支持回收站，仅可使用永久删除。</span>
-                      </span>
-                    </label>
-                    <select class="select"><option>永久删除 (Permanent)</option><option disabled>回收站 (不可用)</option></select>
-                  </div>
-                  <div class="field">
-                    <label class="field-label">删前确认阈值
-                      <span class="help-wrap"><button class="help-btn" type="button" onclick="toggleHelp(this)">?</button>
-                        <span class="help-popover"><strong>Mirror 保护机制</strong>目标现存文件 ≥ 10 且待删占比 ≥ 阈值时要求人工确认；0% 为关闭。</span>
-                      </span>
-                    </label>
-                    <div class="row-nowrap">
-                      <select class="select"><option>50% (推荐)</option><option>25%</option><option>75%</option><option>0% (关闭)</option></select>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label class="field-label">Move 专属选项预览（当任务为 Move 时显示）</label>
-                    <div class="row-nowrap" style="height:30px;font-size:11.5px;color:var(--text-muted);">
-                      <span class="tag tag-move">扁平化目录</span><span class="tag tag-move">冲突：数字后缀</span>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -1970,15 +1927,35 @@ button, input, select { font-family: inherit; font-size: inherit; color: inherit
           </aside>
           <div class="app-main">
             <div class="section-bar">
-              <strong style="font-size:15px;">跨任务路径拓扑</strong>
+              <strong style="font-size:15px;">跨任务路径拓扑（点击节点跳转至任务）</strong>
               <span class="tag tag-move">检测到 1 条级联链路</span>
             </div>
-            <div class="strip strip-info" style="align-items:center;">
-              <div class="row-nowrap">
-                <span class="tag tag-move">级联链路</span>
-                <span class="mono" style="font-size:12px;">[下载目录归档] → E:\Staging\Photos → [摄影原片异地冷备] → \\NAS-01\PhotoCold</span>
+            <!-- Visual Swiss Relationship Graph -->
+            <div class="spec-card" style="background:var(--bg-surface);">
+              <div class="spec-card-label"><span>VISUAL RELATIONSHIP GRAPH</span><span>Layer 01 → Layer 02</span></div>
+              <div style="display:grid;grid-template-columns:1fr 120px 1fr;gap:12px;align-items:center;">
+                <div class="col" style="gap:8px;">
+                  <div class="dest-block" style="border-left:3px solid var(--accent-move);padding:10px 12px;cursor:pointer;">
+                    <div class="row" style="justify-content:space-between;"><strong>下载目录分类归档</strong><span class="tag tag-move">MOVE · 2 目标</span></div>
+                    <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:4px;">C:\Users\Dante\Downloads</div>
+                  </div>
+                  <div class="dest-block" style="border-left:3px solid var(--brand-aqua);padding:10px 12px;cursor:pointer;">
+                    <div class="row" style="justify-content:space-between;"><strong>工作区文档镜像</strong><span class="tag">SYNC · 2 目标</span></div>
+                    <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:4px;">D:\Work\ActiveProjects</div>
+                  </div>
+                </div>
+                <div class="col" style="align-items:center;gap:4px;">
+                  <span class="mono" style="font-size:10px;color:var(--accent-move);font-weight:700;">E:\Staging\Photos</span>
+                  <div style="width:100%;height:2px;background:var(--accent-move);position:relative;"></div>
+                  <span class="mono" style="font-size:10px;color:var(--text-muted);">Target → Source ▶</span>
+                </div>
+                <div class="col">
+                  <div class="dest-block" style="border-left:3px solid var(--accent-move);padding:10px 12px;cursor:pointer;">
+                    <div class="row" style="justify-content:space-between;"><strong>摄影原片异地冷备</strong><span class="tag">SYNC · 1 目标</span></div>
+                    <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:4px;">E:\Staging\Photos</div>
+                  </div>
+                </div>
               </div>
-              <button class="btn btn-sm btn-secondary">打开上游任务</button>
             </div>
             <table class="swiss-table">
               <thead><tr><th>任务</th><th>源目录</th><th>目标目录</th><th>策略</th><th>关系状态</th></tr></thead>
