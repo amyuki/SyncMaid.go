@@ -48,6 +48,9 @@ func TaskRow(c *ui.Context, s *theme.Spec, p TaskRowProps) TaskRowEvents {
 		bg = s.Colors.Subtle
 	}
 	row.Background(bg)
+	if p.Active {
+		row.ZIndex(2)
+	}
 
 	kindText := "SYNC"
 	kindTone := kit.ToneNeutral

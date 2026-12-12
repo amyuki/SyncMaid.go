@@ -204,6 +204,9 @@ func renderHistoryRow(c *ui.Context, s *theme.Spec, entry state.HistoryEntry, ac
 		bg = s.Colors.Subtle
 	}
 	btn.Background(bg)
+	if active {
+		btn.ZIndex(2)
+	}
 
 	dur := "—"
 	if !rec.Ended.IsZero() && !rec.Started.IsZero() && rec.Ended.After(rec.Started) {

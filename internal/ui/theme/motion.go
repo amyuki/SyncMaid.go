@@ -104,7 +104,7 @@ func (m MotionSpec) ActiveBarMatch(scope string) ui.ElementTransition {
 	return ui.ElementTransition{
 		Animation: &ui.Animation{
 			Spring: ui.SpringOptions{
-				Duration: 340 * time.Millisecond,
+				Duration: 240 * time.Millisecond,
 				Bounce:   0,
 			},
 		},
