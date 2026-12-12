@@ -197,11 +197,7 @@ func renderMainContent(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 			}
 			switch st.ActiveNav {
 			case state.NavTasks:
-				if st.DryRun.Active {
-					renderDryRunView(c, s, st, act)
-				} else {
-					renderWorkbenchView(c, s, st, act)
-				}
+				renderWorkbenchView(c, s, st, act)
 			case state.NavHistory:
 				renderHistoryView(c, s, st, act)
 			case state.NavTopology:

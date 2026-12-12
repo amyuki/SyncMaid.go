@@ -43,6 +43,9 @@ func testActions(st *state.AppState) Actions {
 			st.HistoryFilter.SelectedRunID = runID
 			st.ActiveNav = state.NavHistory
 		},
+		OnCloseDryRun: func() {
+			st.DryRun.Active = false
+		},
 	}
 }
 
@@ -139,6 +142,32 @@ func TestAllSevenPlatesHeadlessResponsive(t *testing.T) {
 	tester.Frame()
 	if st.ActiveNav != state.NavTasks || st.SelectedTaskID != "t2" {
 		t.Fatalf("expected topology click to select t2 in NavTasks, got nav=%v task=%q", st.ActiveNav, st.SelectedTaskID)
+	}
+
+	// Split-pane Dry-Run Preview stays mounted alongside Workbench and uses 关闭预览
+	st.DryRun = state.DryRunState{
+		Active:   true,
+		TaskID:   "t1",
+		TaskName: "Workspace Mirror",
+		Preview: &appcore.RoutePreview{
+			SourceFiles: 12,
+			FolderCount: 3,
+			TotalBytes:  1024,
+		},
+	}
+	tester.Frame()
+	if !tester.HasText("Downstream Cold") || !tester.HasText("源目录过滤预览") || !tester.HasText("关闭预览") {
+		t.Fatalf("expected split-pane workbench + dry-run preview with 关闭预览")
+	}
+	if tester.HasText("返回编辑") {
+		t.Fatalf("dry-run preview must not display 返回编辑")
+	}
+	if err := tester.Click("关闭预览"); err != nil {
+		t.Fatalf("click 关闭预览: %v", err)
+	}
+	tester.Frame()
+	if st.DryRun.Active {
+		t.Fatalf("expected DryRun.Active=false after clicking 关闭预览")
 	}
 
 	// Plate 02 (LiveRun) locks editing + Plate 07 (Mirror Modal)

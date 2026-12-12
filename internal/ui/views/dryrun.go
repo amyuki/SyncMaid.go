@@ -1,7 +1,6 @@
 package views
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
@@ -15,16 +14,27 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func renderDryRunView(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions) {
+func renderDryRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Actions, sideBySide bool) {
 	dr := &st.DryRun
-	ui.Scroll(c).WidthPercent(100).HeightPercent(100).Children(func() {
-		ui.Column(c).WidthPercent(100).Padding(s.Space(4), s.Space(5)).Gap(s.Space(3.5)).Children(func() {
+
+	panel := ui.Scroll(c).Background(s.Colors.Canvas)
+	if sideBySide {
+		panel.Grow(0.92).Basis(0).MinWidth(380).HeightPercent(100).
+			BorderWidth(0, 0, 0, s.Geometry.BorderWidth).BorderColor(s.Colors.BorderHairline)
+	} else {
+		panel.WidthPercent(100).Height(320).
+			BorderWidth(s.Geometry.BorderWidth, 0, 0, 0).BorderColor(s.Colors.BorderHairline)
+	}
+
+	panel.Children(func() {
+		ui.Column(c).WidthPercent(100).Padding(s.Space(3.5), s.Space(4)).Gap(s.Space(3)).Children(func() {
 			kit.SectionBar(c, s, func() {
-				ui.Text(c, fmt.Sprintf("%s // %s", act.tr("源目录过滤预览"), dr.TaskName)).
+				ui.Text(c, act.tr("源目录过滤预览")).
 					Font(s.FontSans).
-					FontSize(15).
+					FontSize(14).
 					Bold().
-					TextColor(s.Colors.TextPrimary)
+					TextColor(s.Colors.TextPrimary).
+					SingleLine()
 				if st.Draft != nil && st.Draft.Kind == taskconfig.Moving {
 					kit.Tag(c, s, act.tr("MOVE 首匹配路由"), kit.ToneMove, false)
 				}
@@ -32,7 +42,7 @@ func renderDryRunView(c *ui.Context, s *theme.Spec, st *state.AppState, act Acti
 				if kit.Button(c, s, act.tr("重新扫描"), kit.BtnSecondary, kit.ButtonOpts{Small: true, Disabled: dr.Scanning}).Clicked() && act.OnRescanDryRun != nil {
 					act.OnRescanDryRun()
 				}
-				if kit.Button(c, s, act.tr("返回编辑"), kit.BtnPrimary, kit.ButtonOpts{Small: true}).Clicked() && act.OnCloseDryRun != nil {
+				if kit.Button(c, s, act.tr("关闭预览"), kit.BtnGhost, kit.ButtonOpts{Small: true}).Clicked() && act.OnCloseDryRun != nil {
 					act.OnCloseDryRun()
 				}
 			})
@@ -59,11 +69,12 @@ func renderDryRunView(c *ui.Context, s *theme.Spec, st *state.AppState, act Acti
 			}
 
 			// Search inside snapshot
-			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(s.Space(2)).Children(func() {
-				ui.Text(c, act.tr("快照路径检索")).Font(s.FontSans).FontSize(12).FontWeight(600).TextColor(s.Colors.TextSecondary)
-				ui.Row(c).Width(280).Children(func() {
+			ui.Row(c).WidthPercent(100).AlignItems(ui.Center).Gap(s.Space(2)).Children(func() {
+				ui.Text(c, act.tr("快照路径检索")).Font(s.FontSans).FontSize(11.5).FontWeight(600).TextColor(s.Colors.TextSecondary).SingleLine()
+				ui.Row(c).Grow(1).Basis(0).Children(func() {
 					kit.TextInput(c, s, &dr.SearchQuery, kit.InputOpts{
 						Mono:        true,
+						Small:       true,
 						Placeholder: act.tr("搜索相对路径…"),
 					})
 				})
@@ -93,14 +104,14 @@ func renderDryRunView(c *ui.Context, s *theme.Spec, st *state.AppState, act Acti
 					Children(func() {
 						ui.Row(c).
 							WidthPercent(100).
-							Padding(s.Space(2), s.Space(3)).
+							Padding(s.Space(1.75), s.Space(2.5)).
 							Background(s.Colors.Subtle).
 							BorderWidth(0, 0, s.Geometry.BorderWidth, 0).
 							BorderColor(s.Colors.BorderHairline).
 							Children(func() {
-								tableHeaderCell(c, s, "#", 36, false)
-								tableHeaderCell(c, s, act.tr("目标名称"), 180, false)
-								tableHeaderCell(c, s, act.tr("命中数"), 84, true)
+								tableHeaderCell(c, s, "#", 30, false)
+								tableHeaderCell(c, s, act.tr("目标名称"), 120, false)
+								tableHeaderCell(c, s, act.tr("命中数"), 64, true)
 								tableHeaderCell(c, s, act.tr("命中样本路径（最多 8 条）"), 0, false)
 							})
 						for i, dd := range st.Draft.Destinations {
@@ -111,39 +122,35 @@ func renderDryRunView(c *ui.Context, s *theme.Spec, st *state.AppState, act Acti
 							}
 							ui.Row(c).
 								WidthPercent(100).
-								Padding(s.Space(2), s.Space(3)).
+								Padding(s.Space(1.75), s.Space(2.5)).
 								BorderWidth(0, 0, s.Geometry.BorderWidth, 0).
 								BorderColor(s.Colors.BorderHairline).
 								AlignItems(ui.Center).
-								Gap(s.Space(2)).
+								Gap(s.Space(1.5)).
 								Children(func() {
-									tableCellMono(c, s, fmt.Sprintf("%02d", i+1), 36, false, s.Colors.TextMuted)
-									ui.Text(c, dd.Name).Font(s.FontSans).FontSize(12).Bold().TextColor(s.Colors.TextPrimary).Width(180).SingleLine().Ellipsis("…")
-									tableCellMono(c, s, fmt.Sprintf("%d", sel.Count), 84, true, s.Colors.Success)
+									tableCellMono(c, s, fmt.Sprintf("%02d", i+1), 30, false, s.Colors.TextMuted)
+									ui.Text(c, dd.Name).Font(s.FontSans).FontSize(11.5).Bold().TextColor(s.Colors.TextPrimary).Width(120).SingleLine().Ellipsis("…")
+									tableCellMono(c, s, fmt.Sprintf("%d", sel.Count), 64, true, s.Colors.Success)
 									ui.Text(c, samples).Font(s.FontMono).FontSize(11).TextColor(s.Colors.TextSecondary).Grow(1).Basis(0).SingleLine().TruncateMiddle()
 								})
 						}
-						// Unmatched row
 						unmatchedSamples := strings.Join(dr.Preview.Unmatched.Samples, "  ·  ")
 						if unmatchedSamples == "" {
 							unmatchedSamples = "—"
 						}
 						ui.Row(c).
 							WidthPercent(100).
-							Padding(s.Space(2), s.Space(3)).
+							Padding(s.Space(1.75), s.Space(2.5)).
 							AlignItems(ui.Center).
-							Gap(s.Space(2)).
+							Gap(s.Space(1.5)).
 							Children(func() {
-								tableCellMono(c, s, "—", 36, false, s.Colors.TextMuted)
-								ui.Text(c, act.tr("未命中任何目标")).Font(s.FontSans).FontSize(12).TextColor(s.Colors.TextMuted).Width(180).SingleLine()
-								tableCellMono(c, s, fmt.Sprintf("%d", dr.Preview.Unmatched.Count), 84, true, s.Colors.TextMuted)
+								tableCellMono(c, s, "—", 30, false, s.Colors.TextMuted)
+								ui.Text(c, act.tr("未命中任何目标")).Font(s.FontSans).FontSize(11.5).TextColor(s.Colors.TextMuted).Width(120).SingleLine().Ellipsis("…")
+								tableCellMono(c, s, fmt.Sprintf("%d", dr.Preview.Unmatched.Count), 64, true, s.Colors.TextMuted)
 								ui.Text(c, unmatchedSamples).Font(s.FontMono).FontSize(11).TextColor(s.Colors.TextMuted).Grow(1).Basis(0).SingleLine().TruncateMiddle()
 							})
 					})
 			}
-
-			// Evaluate silently in case needed
-			_ = context.Background()
 		})
 	})
 }

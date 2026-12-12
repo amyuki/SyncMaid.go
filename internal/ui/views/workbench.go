@@ -20,6 +20,22 @@ func renderWorkbenchView(c *ui.Context, s *theme.Spec, st *state.AppState, act A
 		listW = 228
 	}
 
+	if st.DryRun.Active {
+		// Collapse left task list to reclaim width; split editor + live dry-run preview.
+		if w >= 1080 {
+			ui.Row(c).WidthPercent(100).Grow(1).Basis(0).Children(func() {
+				renderTaskEditorColumn(c, s, st, act, w*0.55)
+				renderDryRunPanel(c, s, st, act, true)
+			})
+		} else {
+			ui.Column(c).WidthPercent(100).Grow(1).Basis(0).Children(func() {
+				renderTaskEditorColumn(c, s, st, act, w)
+				renderDryRunPanel(c, s, st, act, false)
+			})
+		}
+		return
+	}
+
 	ui.Row(c).WidthPercent(100).Grow(1).Basis(0).Children(func() {
 		renderTaskListColumn(c, s, st, act, listW)
 		renderTaskEditorColumn(c, s, st, act, w)
@@ -173,11 +189,17 @@ func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, ac
 							act.OnToggleEditTask()
 						}
 					}
-					if kit.Button(c, s, act.tr("扫描预览"), kit.BtnSecondary, kit.ButtonOpts{
-						Small:    true,
-						Disabled: d.SourcePath == "",
-					}).Clicked() && act.OnOpenDryRun != nil {
-						act.OnOpenDryRun()
+					if st.DryRun.Active {
+						if kit.Button(c, s, act.tr("关闭预览"), kit.BtnSecondary, kit.ButtonOpts{Small: true}).Clicked() && act.OnCloseDryRun != nil {
+							act.OnCloseDryRun()
+						}
+					} else {
+						if kit.Button(c, s, act.tr("扫描预览"), kit.BtnSecondary, kit.ButtonOpts{
+							Small:    true,
+							Disabled: d.SourcePath == "",
+						}).Clicked() && act.OnOpenDryRun != nil {
+							act.OnOpenDryRun()
+						}
 					}
 					if !d.IsNew {
 						if kit.Button(c, s, act.tr("▶ 运行"), kit.BtnPrimary, kit.ButtonOpts{
@@ -248,6 +270,9 @@ func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, ac
 						if len(d.Destinations) > 0 {
 							st.EditingDestID = d.Destinations[len(d.Destinations)-1].ID
 						}
+						if act.OnDraftChanged != nil {
+							act.OnDraftChanged()
+						}
 					}
 				})
 
@@ -276,12 +301,21 @@ func renderTaskEditorColumn(c *ui.Context, s *theme.Spec, st *state.AppState, ac
 					}
 					if ev.MoveUp {
 						d.MoveDestination(i, -1)
+						if act.OnDraftChanged != nil {
+							act.OnDraftChanged()
+						}
 					}
 					if ev.MoveDown {
 						d.MoveDestination(i, 1)
+						if act.OnDraftChanged != nil {
+							act.OnDraftChanged()
+						}
 					}
 					if ev.Duplicate {
 						d.DuplicateDestination(i)
+						if act.OnDraftChanged != nil {
+							act.OnDraftChanged()
+						}
 					}
 					if ev.Remove && act.OnRequestDelete != nil {
 						act.OnRequestDelete(state.DeleteDestination, dd.ID, i, dd.Name)

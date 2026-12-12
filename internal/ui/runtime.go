@@ -325,6 +325,7 @@ func (ctrl *Controller) actions() views.Actions {
 				}
 			})
 		},
+		OnDraftChanged:    func() { ctrl.reevaluateDryRun() },
 		OnOpenRegexReview: func(taskID, destID taskconfig.ID) { ctrl.openRegexReview(taskID, destID) },
 		OnRunTask:         func(id taskconfig.ID) { ctrl.requestRunTask(id) },
 		OnRunAll:          func() { ctrl.requestRunAll() },
@@ -559,6 +560,59 @@ func (ctrl *Controller) toggleExtChip(ext string) {
 	} else {
 		ctrl.st.DryRun.SelectedExt = ext
 	}
+	if ctrl.st.Draft != nil && !ctrl.st.IsLiveRunning() && !ctrl.st.Draft.HasUnknownFields {
+		var target *state.DestDraft
+		for i := range ctrl.st.Draft.Destinations {
+			dd := &ctrl.st.Draft.Destinations[i]
+			if dd.ID == ctrl.st.EditingDestID && dd.Strategy != taskconfig.Mirror && !dd.HasUnknownFields && dd.Filter.Mode != appcore.FilterReadOnly {
+				target = dd
+				break
+			}
+		}
+		if target != nil {
+			if target.Filter.Mode != appcore.FilterGrouped {
+				target.Filter.Mode = appcore.FilterGrouped
+				target.Filter.Groups = []appcore.FilterDraftGroup{{All: false}}
+			}
+			if len(target.Filter.Groups) == 0 {
+				target.Filter.Groups = []appcore.FilterDraftGroup{{All: false}}
+			}
+			g := &target.Filter.Groups[0]
+			found := -1
+			for i, r := range g.Rows {
+				if r.Kind == "extension" && r.Extension != nil && strings.EqualFold(*r.Extension, ext) {
+					found = i
+					break
+				}
+			}
+			if found >= 0 {
+				g.Rows = append(g.Rows[:found], g.Rows[found+1:]...)
+			} else {
+				g.Rows = append(g.Rows, taskconfig.ExtensionFilter(ext))
+			}
+			ctrl.st.Draft.Dirty = true
+			ctrl.reevaluateDryRun()
+		}
+	}
+}
+
+func (ctrl *Controller) reevaluateDryRun() {
+	dr := &ctrl.st.DryRun
+	if !dr.Active || dr.Preview == nil || dr.Preview.Snapshot == nil || ctrl.st.Draft == nil {
+		return
+	}
+	q, err := ctrl.st.Draft.ToManualRequest()
+	if err != nil {
+		dr.Error = err.Error()
+		return
+	}
+	prev, err := appcore.EvaluateSourceSnapshot(context.Background(), dr.Preview.Snapshot, q)
+	if err != nil {
+		dr.Error = err.Error()
+		return
+	}
+	dr.Error = ""
+	dr.Preview = prev
 }
 
 func (ctrl *Controller) openRegexReview(taskID, destID taskconfig.ID) {
