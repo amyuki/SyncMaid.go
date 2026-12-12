@@ -40,7 +40,7 @@ type HistoryFilterState struct {
 	Category      HistoryCategory
 	TaskID        taskconfig.ID
 	HighlightDest taskconfig.ID
-	SelectedRunID string
+	SelectedRunID taskconfig.ID
 }
 
 // DryRunState holds the read-only source snapshot preview state for the selected task.
