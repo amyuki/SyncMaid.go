@@ -95,21 +95,29 @@ func renderSettingsView(c *ui.Context, s *theme.Spec, st *state.AppState, act Ac
 						BorderColor(s.Colors.BorderHairline).
 						AlignItems(ui.Center).
 						Justify(ui.SpaceBetween).
+						Wrap().
+						Gap(s.Space(3)).
 						Children(func() {
-							themeIdx := 0
-							if st.ThemeDark {
-								themeIdx = 1
-							}
-							if kit.Segmented(c, s, &themeIdx, []string{act.tr("浅色"), act.tr("暗色")}, false).Changed() && act.OnToggleTheme != nil {
-								act.OnToggleTheme()
-							}
-							geomIdx := 0
-							if st.GeometryModern {
-								geomIdx = 1
-							}
-							if kit.Segmented(c, s, &geomIdx, []string{"0px", "4px"}, false).Changed() && act.OnToggleGeometry != nil {
-								act.OnToggleGeometry()
-							}
+							ui.Row(c).AlignItems(ui.Center).Gap(s.Space(2)).Children(func() {
+								ui.Text(c, act.tr("外观")).Font(s.FontSans).FontSize(12).TextColor(s.Colors.TextSecondary).SingleLine()
+								themeIdx := 0
+								if st.ThemeDark {
+									themeIdx = 1
+								}
+								if kit.Segmented(c, s, &themeIdx, []string{act.tr("浅色"), act.tr("暗色")}, false).Changed() && act.OnToggleTheme != nil {
+									act.OnToggleTheme()
+								}
+							})
+							ui.Row(c).AlignItems(ui.Center).Gap(s.Space(2)).Children(func() {
+								ui.Text(c, act.tr("圆角")).Font(s.FontSans).FontSize(12).TextColor(s.Colors.TextSecondary).SingleLine()
+								geomIdx := 0
+								if st.GeometryModern {
+									geomIdx = 1
+								}
+								if kit.Segmented(c, s, &geomIdx, []string{"0px", "4px"}, false).Changed() && act.OnToggleGeometry != nil {
+									act.OnToggleGeometry()
+								}
+							})
 						})
 				})
 

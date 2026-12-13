@@ -11,6 +11,8 @@ import (
 type CommonSettings struct {
 	CloseToTray    bool
 	StartMinimized bool
+	ThemeDark      bool
+	GeometryModern bool
 }
 type CommonSettingsStore struct {
 	path     string

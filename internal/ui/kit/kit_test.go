@@ -67,3 +67,21 @@ func TestKitControlsHeadless(t *testing.T) {
 		}
 	}
 }
+
+func TestIndeterminateBarSpanClampedToTrack(t *testing.T) {
+	const trackX = float32(24)
+	const trackW = float32(420)
+	for step := 0; step <= 100; step++ {
+		phase := float32(step) / 100.0
+		x, w := indeterminateBarSpan(trackX, trackW, phase)
+		if w < 0 {
+			t.Fatalf("phase %.2f produced negative width %.2f", phase, w)
+		}
+		if x < trackX {
+			t.Fatalf("phase %.2f overflowed left bound: x=%.2f < trackX=%.2f", phase, x, trackX)
+		}
+		if x+w > trackX+trackW+0.001 {
+			t.Fatalf("phase %.2f overflowed right bound: x+w=%.2f > %.2f", phase, x+w, trackX+trackW)
+		}
+	}
+}

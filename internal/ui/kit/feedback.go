@@ -83,6 +83,17 @@ func toneColors(s *theme.Spec, tone TagTone) (bg, border, fg ui.Color) {
 	}
 }
 
+func indeterminateBarSpan(trackX, trackW, phase float32) (x, w float32) {
+	if trackW <= 0 {
+		return trackX, 0
+	}
+	rawW := trackW * 0.34
+	rawX := trackX - rawW + (trackW+rawW)*phase
+	left := max(rawX, trackX)
+	right := min(rawX+rawW, trackX+trackW)
+	return left, max(0, right-left)
+}
+
 // RazorProgress renders a 4px precision progress bar.
 // fraction in [0, 1] renders determinate progress; fraction < 0 renders an indeterminate sweep.
 func RazorProgress(c *ui.Context, s *theme.Spec, fraction float64, danger bool) ui.Element {
@@ -101,9 +112,10 @@ func RazorProgress(c *ui.Context, s *theme.Spec, fraction float64, danger bool) 
 		track.Draw(func(p *ui.Painter, r ui.Rect) {
 			p.AnimationFrame()
 			phase := float32((c.Now().UnixMilli() % 1400)) / 1400.0
-			w := r.W * 0.34
-			x := r.X - w + (r.W+w)*phase
-			p.Fill(ui.Rect{X: x, Y: r.Y, W: w, H: r.H}, fillCol, s.Geometry.RadiusPill)
+			x, w := indeterminateBarSpan(r.X, r.W, phase)
+			if w > 0 {
+				p.Fill(ui.Rect{X: x, Y: r.Y, W: w, H: r.H}, fillCol, s.Geometry.RadiusPill)
+			}
 		})
 		return track
 	}

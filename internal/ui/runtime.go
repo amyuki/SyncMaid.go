@@ -114,6 +114,8 @@ func (ctrl *Controller) loadInitialState() {
 	ctrl.settingsStore = winutil.LoadCommonSettings(ctrl.install.Data)
 	ctrl.st.Settings = ctrl.settingsStore.Value
 	ctrl.st.SettingsErr = ctrl.settingsStore.Err
+	ctrl.st.ThemeDark = ctrl.st.Settings.ThemeDark
+	ctrl.st.GeometryModern = ctrl.st.Settings.GeometryModern
 
 	if entry, err := winutil.CurrentStartupEntry(ctrl.install); err == nil {
 		if st, err := entry.Status(); err == nil {
@@ -246,6 +248,21 @@ func (ctrl *Controller) setToast(msg string, isErr bool, isWarn bool) {
 	ctrl.st.Toast = &state.ToastState{Message: msg, IsError: isErr, IsWarn: isWarn}
 }
 
+func (ctrl *Controller) saveCommonSettings() {
+	ctrl.st.Settings.ThemeDark = ctrl.st.ThemeDark
+	ctrl.st.Settings.GeometryModern = ctrl.st.GeometryModern
+	if ctrl.settingsStore == nil {
+		return
+	}
+	if err := ctrl.settingsStore.Save(ctrl.st.Settings); err != nil {
+		ctrl.st.SettingsErr = err
+		ctrl.setToast(err.Error(), true, false)
+		return
+	}
+	ctrl.st.Settings = ctrl.settingsStore.Value
+	ctrl.st.SettingsErr = nil
+}
+
 func (ctrl *Controller) actions() views.Actions {
 	return views.Actions{
 		T:      ctrl.t,
@@ -267,9 +284,11 @@ func (ctrl *Controller) actions() views.Actions {
 		},
 		OnToggleTheme: func() {
 			ctrl.st.ThemeDark = !ctrl.st.ThemeDark
+			ctrl.saveCommonSettings()
 		},
 		OnToggleGeometry: func() {
 			ctrl.st.GeometryModern = !ctrl.st.GeometryModern
+			ctrl.saveCommonSettings()
 		},
 		OnNavigate: func(nav state.NavSection) {
 			ctrl.st.DryRun.Active = false
@@ -361,15 +380,7 @@ func (ctrl *Controller) actions() views.Actions {
 			ctrl.st.ActiveNav = state.NavHistory
 		},
 		OnSaveSettings: func() {
-			if ctrl.settingsStore != nil {
-				if err := ctrl.settingsStore.Save(ctrl.st.Settings); err != nil {
-					ctrl.st.SettingsErr = err
-					ctrl.setToast(err.Error(), true, false)
-					return
-				}
-				ctrl.st.Settings = ctrl.settingsStore.Value
-				ctrl.st.SettingsErr = nil
-			}
+			ctrl.saveCommonSettings()
 		},
 		OnSetLocale: func(tag string) {
 			if err := ctrl.catalog.SetLocale(tag, mygo.App.Locale()); err != nil {
@@ -399,6 +410,8 @@ func (ctrl *Controller) actions() views.Actions {
 			ctrl.settingsStore = winutil.LoadCommonSettings(ctrl.install.Data)
 			ctrl.st.Settings = ctrl.settingsStore.Value
 			ctrl.st.SettingsErr = ctrl.settingsStore.Err
+			ctrl.st.ThemeDark = ctrl.st.Settings.ThemeDark
+			ctrl.st.GeometryModern = ctrl.st.Settings.GeometryModern
 		},
 		OnImportLegacyTasks:   func() { ctrl.pickAndPreviewLegacyTasks() },
 		OnImportLegacySetting: func() { ctrl.importLegacySettings() },

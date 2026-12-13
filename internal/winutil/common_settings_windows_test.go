@@ -23,7 +23,7 @@ func TestCommonSettingsLockedSaveKeepsPreviousValue(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	saveErr := s.Save(CommonSettings{true, true})
+	saveErr := s.Save(CommonSettings{CloseToTray: true, StartMinimized: true})
 	closeErr := windows.CloseHandle(h)
 	if closeErr != nil {
 		t.Fatal(closeErr)
@@ -34,5 +34,26 @@ func TestCommonSettingsLockedSaveKeepsPreviousValue(t *testing.T) {
 	after, err := os.ReadFile(s.path)
 	if err != nil || string(before) != string(after) {
 		t.Fatal("old settings lost", err)
+	}
+}
+
+func TestCommonSettingsThemeAndGeometryRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	s := LoadCommonSettings(dir)
+	want := CommonSettings{
+		CloseToTray:    true,
+		StartMinimized: false,
+		ThemeDark:      true,
+		GeometryModern: true,
+	}
+	if err := s.Save(want); err != nil {
+		t.Fatalf("save settings: %v", err)
+	}
+	reloaded := LoadCommonSettings(dir)
+	if reloaded.Err != nil {
+		t.Fatalf("reload settings: %v", reloaded.Err)
+	}
+	if reloaded.Value != want {
+		t.Fatalf("reloaded mismatch: got %+v, want %+v", reloaded.Value, want)
 	}
 }
