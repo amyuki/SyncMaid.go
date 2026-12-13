@@ -513,12 +513,34 @@ func (c *autoClient) waitNoText(winID int, substr string, timeout time.Duration)
 	}
 }
 
+func (c *autoClient) waitNoButton(winID int, label string, timeout time.Duration) {
+	c.t.Helper()
+	deadline := time.Now().Add(timeout)
+	for {
+		nodes := c.tree(winID)
+		found := false
+		for _, n := range nodes {
+			if n.Role == "button" && n.Label == label {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return
+		}
+		if time.Now().After(deadline) {
+			c.t.Fatalf("timed out waiting for button %q to disappear; current nodes:\n%s", label, c.dumpNodes(winID))
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+}
+
 func matchesRole(got, want string) bool {
 	if want != "" {
 		return got == want
 	}
 	switch got {
-	case "button", "menuButton", "menuItem", "menuItemCheckBox", "menuItemRadio", "switch", "link", "checkBox", "toggleButton":
+	case "button", "menuButton", "menuItem", "menuItemCheckBox", "menuItemRadio", "switch", "link", "checkBox", "toggleButton", "radio", "popUpButton", "option", "listItem":
 		return true
 	default:
 		return false
@@ -590,6 +612,61 @@ func (c *autoClient) setValue(winID int, label, value string) {
 	})
 	c.must("act", map[string]any{"window": winID, "id": n.ID, "action": "setValue", "text": value}, nil)
 	c.idle(winID)
+}
+
+func (c *autoClient) selectOption(winID int, triggerSubstr, itemLabel string) {
+	c.t.Helper()
+	trig := c.waitNode(winID, 10*time.Second, fmt.Sprintf("popUpButton %q", triggerSubstr), func(n autoNode) bool {
+		return n.Role == "popUpButton" && (triggerSubstr == "" || strings.Contains(n.Label, triggerSubstr)) && !n.disabled()
+	})
+	c.pressNode(winID, trig)
+	item := c.waitNode(winID, 5*time.Second, fmt.Sprintf("option %q", itemLabel), func(n autoNode) bool {
+		return n.Label == itemLabel && !n.disabled() && n.Role != "text" && n.Role != "popUpButton"
+	})
+	c.pressNode(winID, item)
+}
+
+func (c *autoClient) quitApp(winID int) {
+	c.t.Helper()
+	isCloseTraySwitch := func(n autoNode) bool {
+		return n.Role == "switch" && !n.disabled() &&
+			(strings.HasPrefix(n.Label, "关闭窗口：") || strings.HasPrefix(n.Label, "Close window:") || strings.Contains(n.Label, "トレイ"))
+	}
+	var traySwitch *autoNode
+	for _, n := range c.tree(winID) {
+		if isCloseTraySwitch(n) {
+			cp := n
+			traySwitch = &cp
+			break
+		}
+	}
+	if traySwitch == nil {
+		settingsBtn := c.waitNode(winID, 5*time.Second, "settings nav button", func(n autoNode) bool {
+			return n.Role == "button" && !n.disabled() && (n.Label == "设置" || n.Label == "Settings" || n.Label == "設定")
+		})
+		c.pressNode(winID, settingsBtn)
+		sw := c.waitNode(winID, 5*time.Second, "close-to-tray switch", isCloseTraySwitch)
+		traySwitch = &sw
+	}
+	if slices.Contains(traySwitch.States, "checked") {
+		c.pressNode(winID, *traySwitch)
+	}
+	closeBtn := c.waitNode(winID, 5*time.Second, "titlebar Close button", func(n autoNode) bool {
+		return n.Role == "button" && n.Label == "Close" && !n.disabled()
+	})
+	if slices.Contains(closeBtn.Actions, "press") {
+		c.writeReq("act", map[string]any{"window": winID, "id": closeBtn.ID, "action": "press"})
+	} else {
+		c.writeReq("input", map[string]any{
+			"window": winID,
+			"events": []any{map[string]any{
+				"type": "click",
+				"x":    closeBtn.Bounds.X + closeBtn.Bounds.Width/2,
+				"y":    closeBtn.Bounds.Y + closeBtn.Bounds.Height/2,
+			}},
+		})
+	}
+	c.proc.waitExit(15 * time.Second)
 }
 
 func (c *autoClient) chooseMoreMenu(winID int, moreLabel, itemLabel string, expectExit bool) {
