@@ -10,7 +10,21 @@ import (
 )
 
 func TransferNeeded(sourceSize int64, sourceTime time.Time, targetSize int64, targetTime time.Time) bool {
-	return sourceSize != targetSize || sourceTime.Unix() != targetTime.Unix()
+	return TransferNeededWithin(sourceSize, sourceTime, targetSize, targetTime, 0)
+}
+
+func TransferNeededWithin(sourceSize int64, sourceTime time.Time, targetSize int64, targetTime time.Time, toleranceSeconds int64) bool {
+	if sourceSize != targetSize {
+		return true
+	}
+	if toleranceSeconds < 0 {
+		toleranceSeconds = 0
+	}
+	diff := sourceTime.Unix() - targetTime.Unix()
+	if diff < 0 {
+		diff = -diff
+	}
+	return diff > toleranceSeconds
 }
 func CopyChecked(ctx context.Context, source, temp *os.File, progress func(int64)) error {
 	return copyWithVerify(ctx, source, temp, true, progress)

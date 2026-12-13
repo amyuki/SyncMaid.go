@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/sys/windows"
 	"syncmaid/internal/taskconfig"
+	"syncmaid/internal/winutil"
 )
 
 func TestManualAddOnlyUpdatesAndKeepsExtra(t *testing.T) {
@@ -387,5 +388,33 @@ func TestProgressTracksBytesSubStageAndMirrorPlan(t *testing.T) {
 	}
 	if mp.PlannedCopyFiles != 1 || mp.PlannedCopyBytes != 50 || mp.PlannedRemoveFiles != 2 || mp.Removed != 2 {
 		t.Fatalf("unexpected Mirror plan progress: %+v", mp)
+	}
+}
+
+func TestTransferRootsMtimeToleranceSeconds(t *testing.T) {
+	var nilRoots *TransferRoots
+	if got := nilRoots.mtimeToleranceSeconds(); got != 0 {
+		t.Fatalf("nil roots tolerance = %d, want 0", got)
+	}
+	for _, c := range []struct {
+		name      string
+		sourceFat bool
+		targetFat bool
+		want      int64
+	}{
+		{"neither fat", false, false, 0},
+		{"source fat", true, false, 2},
+		{"target fat", false, true, 2},
+		{"both fat", true, true, 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := &TransferRoots{
+				source: &winutil.DirectoryObject{Fat: c.sourceFat},
+				target: &winutil.DirectoryObject{Fat: c.targetFat},
+			}
+			if got := r.mtimeToleranceSeconds(); got != c.want {
+				t.Fatalf("mtimeToleranceSeconds() = %d, want %d", got, c.want)
+			}
+		})
 	}
 }

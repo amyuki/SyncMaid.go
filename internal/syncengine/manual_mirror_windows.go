@@ -89,7 +89,7 @@ func markAncestorDirs(dirty map[string]bool, rel string) {
 	}
 }
 
-func dirtyMirrorDirs(hasCopies bool, sourceInv, targetBefore *fileinventory.Inventory, removed []string) map[string]bool {
+func dirtyMirrorDirs(hasCopies bool, sourceInv, targetBefore *fileinventory.Inventory, removed []string, mtimeToleranceSeconds int64) map[string]bool {
 	if !hasCopies && len(removed) == 0 {
 		return nil
 	}
@@ -108,7 +108,7 @@ func dirtyMirrorDirs(hasCopies bool, sourceInv, targetBefore *fileinventory.Inve
 		}
 		for _, sf := range sourceInv.Files() {
 			if targetFiles != nil {
-				if existing, ok := targetFiles[sf.Path]; ok && !TransferNeeded(sf.Size, sf.Modified, existing.Size, existing.Modified) {
+				if existing, ok := targetFiles[sf.Path]; ok && !TransferNeededWithin(sf.Size, sf.Modified, existing.Size, existing.Modified, mtimeToleranceSeconds) {
 					continue
 				}
 			}

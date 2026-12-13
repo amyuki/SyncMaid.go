@@ -97,6 +97,13 @@ func (r *TransferRoots) Paths() (string, string) {
 	return r.source.Path, r.target.Path
 }
 
+func (r *TransferRoots) mtimeToleranceSeconds() int64 {
+	if r != nil && ((r.source != nil && r.source.Fat) || (r.target != nil && r.target.Fat)) {
+		return 2
+	}
+	return 0
+}
+
 func (r *TransferRoots) ensureWritableTarget(ctx context.Context) error {
 	if r.targetWritable {
 		return nil
@@ -324,7 +331,7 @@ func runManualWithSessionTarget(ctx context.Context, q ManualRequest, r *Transfe
 		var plannedFiles int
 		var plannedBytes int64
 		for _, entry := range files {
-			if existing, ok := targetFiles[entry.Path]; ok && !TransferNeeded(entry.Size, entry.Modified, existing.Size, existing.Modified) {
+			if existing, ok := targetFiles[entry.Path]; ok && !TransferNeededWithin(entry.Size, entry.Modified, existing.Size, existing.Modified, r.mtimeToleranceSeconds()) {
 				continue
 			}
 			plannedFiles++
@@ -339,7 +346,7 @@ func runManualWithSessionTarget(ctx context.Context, q ManualRequest, r *Transfe
 	consecutiveFailures := 0
 	for _, entry := range files {
 		if targetFiles != nil {
-			if existing, ok := targetFiles[entry.Path]; ok && !TransferNeeded(entry.Size, entry.Modified, existing.Size, existing.Modified) {
+			if existing, ok := targetFiles[entry.Path]; ok && !TransferNeededWithin(entry.Size, entry.Modified, existing.Size, existing.Modified, r.mtimeToleranceSeconds()) {
 				p.Unchanged++
 				p.ProcessedBytes += entry.Size
 				update()
@@ -518,7 +525,7 @@ func transferFileTo(ctx context.Context, roots *TransferRoots, entry fileinvento
 			if se != nil {
 				return false, se
 			}
-			if !TransferNeeded(stamp.Size(), stamp.ModTime(), destStamp.Size(), destStamp.ModTime()) {
+			if !TransferNeededWithin(stamp.Size(), stamp.ModTime(), destStamp.Size(), destStamp.ModTime(), roots.mtimeToleranceSeconds()) {
 				return false, nil
 			}
 		} else if !errors.Is(e, windows.ERROR_FILE_NOT_FOUND) {

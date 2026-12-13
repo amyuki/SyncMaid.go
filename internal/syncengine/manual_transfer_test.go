@@ -29,6 +29,33 @@ func TestTransferNeeded(t *testing.T) {
 		})
 	}
 }
+
+func TestTransferNeededWithin(t *testing.T) {
+	for _, c := range []struct {
+		name                   string
+		sourceSize, targetSize int64
+		sourceTime, targetTime time.Time
+		tolerance              int64
+		want                   bool
+	}{
+		{"zero tolerance rejects 1s delta", 3, 3, time.Unix(10, 0), time.Unix(11, 0), 0, true},
+		{"negative tolerance clamped to zero", 3, 3, time.Unix(10, 0), time.Unix(11, 0), -5, true},
+		{"fat same second", 3, 3, time.Unix(10, 0), time.Unix(10, 0), 2, false},
+		{"fat +1s delta", 3, 3, time.Unix(11, 0), time.Unix(10, 0), 2, false},
+		{"fat -1s delta", 3, 3, time.Unix(10, 0), time.Unix(11, 0), 2, false},
+		{"fat +2s delta", 3, 3, time.Unix(12, 0), time.Unix(10, 0), 2, false},
+		{"fat fractional rounding -2s delta", 3, 3, time.Unix(10, 100), time.Unix(12, 0), 2, false},
+		{"fat +3s delta triggers copy", 3, 3, time.Unix(13, 0), time.Unix(10, 0), 2, true},
+		{"fat -3s delta triggers copy", 3, 3, time.Unix(10, 0), time.Unix(13, 0), 2, true},
+		{"fat size change overrides mtime tolerance", 3, 4, time.Unix(10, 0), time.Unix(10, 0), 2, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := TransferNeededWithin(c.sourceSize, c.sourceTime, c.targetSize, c.targetTime, c.tolerance); got != c.want {
+				t.Fatalf("TransferNeededWithin(%v, %v, tol=%d) = %v, want %v", c.sourceTime, c.targetTime, c.tolerance, got, c.want)
+			}
+		})
+	}
+}
 func TestCopyTransferShortWrite(t *testing.T) {
 	_, e := CopyTransfer(context.Background(), shortTransferWriter{}, strings.NewReader("input"), make([]byte, 8), nil)
 	if !errors.Is(e, io.ErrShortWrite) {

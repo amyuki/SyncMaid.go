@@ -191,7 +191,7 @@ func RunMirrorSession(ctx context.Context, q ManualRequest, d ManualDestination,
 		}
 	}
 	if len(paths) == 0 && len(extraDirs) == 0 {
-		dirty := dirtyMirrorDirs(p.Copied > 0, sourceInv, targetBefore, nil)
+		dirty := dirtyMirrorDirs(p.Copied > 0, sourceInv, targetBefore, nil, roots.mtimeToleranceSeconds())
 		return p, backend.RestoreDirectories(ctx, sourceInv.Directories(), targetBefore, dirty)
 	}
 	mode := DestinationDeleteMode(d)
@@ -344,7 +344,7 @@ func RunMirrorSession(ctx context.Context, q ManualRequest, d ManualDestination,
 		}
 	}
 
-	dirty := dirtyMirrorDirs(p.Copied > 0, sourceInv, targetBefore, actuallyRemoved)
+	dirty := dirtyMirrorDirs(p.Copied > 0, sourceInv, targetBefore, actuallyRemoved, roots.mtimeToleranceSeconds())
 	restoreErr := backend.RestoreDirectories(ctx, sourceInv.Directories(), targetBefore, dirty)
 	p.Path = ""
 	if firstErr == nil && restoreErr == nil {
