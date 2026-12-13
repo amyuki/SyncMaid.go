@@ -78,6 +78,7 @@ func renderDryRunPanel(c *ui.Context, s *theme.Spec, st *state.AppState, act Act
 						Mono:        true,
 						Small:       true,
 						Placeholder: act.tr("搜索相对路径…"),
+						Label:       act.tr("快照路径检索"),
 					})
 				})
 			})

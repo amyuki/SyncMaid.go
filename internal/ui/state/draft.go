@@ -316,7 +316,11 @@ func (d *TaskDraft) Validate(lib *appcore.SavedTaskLibrary) error {
 		return err
 	}
 	if lib != nil {
-		if _, _, err := lib.PrepareMultiple(d.ID, strings.TrimSpace(d.Name), q); err != nil {
+		saveID := d.ID
+		if d.IsNew {
+			saveID = ""
+		}
+		if _, _, err := lib.PrepareMultiple(saveID, strings.TrimSpace(d.Name), q); err != nil {
 			return err
 		}
 	}

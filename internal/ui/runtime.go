@@ -21,6 +21,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"golang.org/x/sys/windows"
 )
 
 // Controller owns the application runtime, single-instance lock, window, tray,
@@ -39,6 +40,7 @@ type Controller struct {
 	st *state.AppState
 
 	runMu     sync.Mutex
+	runActive bool
 	runCancel context.CancelFunc
 	runQueue  []queuedRun
 
@@ -66,7 +68,9 @@ func runApp(assets Assets) int {
 		owner, err := winutil.AcquireOwnership(install)
 		if err != nil {
 			if errors.Is(err, winutil.ErrOccupied) {
-				_ = winutil.NotifyInstallation(install)
+				if notifyErr := winutil.NotifyInstallation(install); notifyErr == nil {
+					return nil
+				}
 			}
 			return err
 		}
@@ -87,7 +91,7 @@ func runApp(assets Assets) int {
 		ctrl.loadInitialState()
 		defer ctrl.closeHistoryStore()
 
-		act, err := winutil.StartActivation(install.Key, func() {
+		act, err := winutil.StartActivation(owner.DataDirectory().Key, func() {
 			ctrl.dispatch(func() {
 				if ctrl.win != nil {
 					ctrl.win.Show()
@@ -106,8 +110,16 @@ func runApp(assets Assets) int {
 		})
 		return mygo.App.Run()
 	}, func(notice winutil.StartupNotice) error {
-		mygo.Dialog.Error(notice.Title, notice.Message)
-		return nil
+		titlePtr, err := windows.UTF16PtrFromString(notice.Title)
+		if err != nil {
+			return err
+		}
+		msgPtr, err := windows.UTF16PtrFromString(notice.Message)
+		if err != nil {
+			return err
+		}
+		_, err = windows.MessageBox(0, msgPtr, titlePtr, windows.MB_OK|windows.MB_ICONERROR)
+		return err
 	})
 }
 
@@ -452,7 +464,11 @@ func (ctrl *Controller) saveDraft() bool {
 		d.ValidationErr = err.Error()
 		return false
 	}
-	tasks, savedID, err := ctrl.st.Library.PrepareMultiple(d.ID, strings.TrimSpace(d.Name), q)
+	saveID := d.ID
+	if d.IsNew {
+		saveID = ""
+	}
+	tasks, savedID, err := ctrl.st.Library.PrepareMultiple(saveID, strings.TrimSpace(d.Name), q)
 	if err != nil {
 		d.ValidationErr = err.Error()
 		return false
@@ -697,9 +713,10 @@ func (ctrl *Controller) confirmRegex() {
 		m.RegexErr = err.Error()
 		return
 	}
+	taskID := m.RegexTaskID
 	ctrl.st.Library = nextLib
 	ctrl.st.Modal = state.ModalState{}
-	ctrl.st.ForceSelectTask(m.RegexTaskID)
+	ctrl.st.ForceSelectTask(taskID)
 	ctrl.setToast(ctrl.t("已保存正则确认"), false, false)
 }
 
@@ -769,7 +786,8 @@ func (ctrl *Controller) enqueueRun(id taskconfig.ID, automatic bool, origin appc
 		}
 	}
 	ctrl.runQueue = append(ctrl.runQueue, queuedRun{TaskID: id, Automatic: automatic, Origin: origin})
-	busy := ctrl.runCancel != nil
+	busy := ctrl.runActive
+	ctrl.runActive = true
 	ctrl.runMu.Unlock()
 	if !busy {
 		go ctrl.runWorkerLoop()
@@ -791,6 +809,7 @@ func (ctrl *Controller) runWorkerLoop() {
 		ctrl.runMu.Lock()
 		if len(ctrl.runQueue) == 0 {
 			ctrl.runCancel = nil
+			ctrl.runActive = false
 			ctrl.runMu.Unlock()
 			return
 		}

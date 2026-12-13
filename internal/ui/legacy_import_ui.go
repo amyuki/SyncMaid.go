@@ -12,20 +12,31 @@ import (
 	"github.com/egoist/mygo"
 )
 
+var e2eOpenDialogPath func() string
+
 func (ctrl *Controller) pickAndPreviewLegacyTasks() {
 	go func() {
-		defaultDir := ctrl.install.LegacyData
-		if defaultDir == "" {
-			defaultDir = ctrl.install.Directory
+		var paths []string
+		if e2eOpenDialogPath != nil {
+			if p := e2eOpenDialogPath(); p != "" {
+				paths = []string{p}
+			}
 		}
-		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Parent:      ctrl.win,
-			Title:       ctrl.t("导入旧版 tasks.json"),
-			DefaultPath: defaultDir,
-			Filters:     []mygo.FileFilter{{Name: "tasks.json", Extensions: []string{"json"}}},
-		})
-		if err != nil || len(paths) == 0 {
-			return
+		if len(paths) == 0 {
+			defaultDir := ctrl.install.LegacyData
+			if defaultDir == "" {
+				defaultDir = ctrl.install.Directory
+			}
+			var err error
+			paths, err = mygo.Dialog.Open(mygo.OpenDialogOptions{
+				Parent:      ctrl.win,
+				Title:       ctrl.t("导入旧版 tasks.json"),
+				DefaultPath: defaultDir,
+				Filters:     []mygo.FileFilter{{Name: "tasks.json", Extensions: []string{"json"}}},
+			})
+			if err != nil || len(paths) == 0 {
+				return
+			}
 		}
 		imp, err := appcore.ReadLegacyImport(paths[0], ctrl.st.Library)
 		ctrl.dispatch(func() {

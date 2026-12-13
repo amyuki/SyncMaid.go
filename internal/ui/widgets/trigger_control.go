@@ -40,6 +40,7 @@ func TriggerControl(c *ui.Context, s *theme.Spec, draft *state.TaskDraft, T func
 					Mono:     true,
 					ReadOnly: draft.HasUnknownFields,
 					HasError: err != nil,
+					Label:    T("Cron 表达式 (5 段)"),
 				})
 				if in.Changed() {
 					draft.Dirty = true
@@ -70,6 +71,7 @@ func TriggerControl(c *ui.Context, s *theme.Spec, draft *state.TaskDraft, T func
 					T("连续变更会重置计时，仅在安静期结束后合并执行一次；网络共享每 5s 轮询。"),
 				)
 				in := kit.NumberUnitInput(c, s, &draft.SettleSeconds, "s", 132, false)
+				in.Label(T("静默等待 (1-600s)"))
 				if in.Changed() {
 					draft.Dirty = true
 				}

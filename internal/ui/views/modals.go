@@ -45,10 +45,10 @@ func renderModalHost(c *ui.Context, s *theme.Spec, st *state.AppState, act Actio
 			func() {
 				ui.Column(c).WidthPercent(100).Gap(s.Space(2.5)).Children(func() {
 					kit.FieldLabel(c, s, act.tr("Go 正则表达式（默认 (?i)，\\ 自动转为 /）"), "", "")
-					kit.TextInput(c, s, &st.Modal.RegexPattern, kit.InputOpts{Mono: true})
+					kit.TextInput(c, s, &st.Modal.RegexPattern, kit.InputOpts{Mono: true, Label: "RegexPattern"})
 
 					kit.FieldLabel(c, s, act.tr("样本路径（每行 1 条，1-16 条）"), "", "")
-					kit.TextInput(c, s, &st.Modal.RegexSamples, kit.InputOpts{Mono: true, Placeholder: `invoices\2026\Q4.pdf`})
+					kit.TextInput(c, s, &st.Modal.RegexSamples, kit.InputOpts{Mono: true, Placeholder: `invoices\2026\Q4.pdf`, Label: "RegexSamples"})
 
 					if st.Modal.RegexErr != "" {
 						kit.Strip(c, s, kit.ToneDanger, func() {

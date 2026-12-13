@@ -477,7 +477,7 @@ func renderTaskInfoEditorCard(c *ui.Context, s *theme.Spec, d *state.TaskDraft, 
 		ui.Grid(c).Columns(cols).Gap(s.Space(2.5)).WidthPercent(100).Children(func() {
 			ui.Column(c).Gap(s.Space(1)).Children(func() {
 				kit.FieldLabel(c, s, act.tr("任务名称"), "", "")
-				if kit.TextInput(c, s, &d.Name, kit.InputOpts{ReadOnly: d.HasUnknownFields}).Changed() {
+				if kit.TextInput(c, s, &d.Name, kit.InputOpts{ReadOnly: d.HasUnknownFields, Label: act.tr("任务名称")}).Changed() {
 					d.Dirty = true
 				}
 			})
@@ -511,6 +511,7 @@ func renderTaskInfoEditorCard(c *ui.Context, s *theme.Spec, d *state.TaskDraft, 
 		ui.Column(c).WidthPercent(100).Gap(s.Space(1)).Children(func() {
 			kit.FieldLabel(c, s, act.tr("源目录路径"), "", "")
 			in, browseBtn := kit.PathInput(c, s, &d.SourcePath, act.tr("浏览…"), d.HasUnknownFields, false)
+			in.Label(act.tr("源目录路径"))
 			if in.Changed() {
 				d.Dirty = true
 			}

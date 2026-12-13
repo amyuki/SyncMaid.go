@@ -187,7 +187,7 @@ func filterRuleRow(c *ui.Context, s *theme.Spec, r *taskconfig.Rule, readOnly bo
 			changed = true
 		}
 
-		if kit.TextInput(c, s, &val, kit.InputOpts{Mono: true, Small: true, ReadOnly: readOnly}).Changed() {
+		if kit.TextInput(c, s, &val, kit.InputOpts{Mono: true, Small: true, ReadOnly: readOnly, Label: "filter-rule-value"}).Changed() {
 			v := val
 			switch kindVal {
 			case "extension":

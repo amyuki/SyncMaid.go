@@ -152,13 +152,14 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 				ui.Row(c).WidthPercent(100).Gap(s.Space(2.5)).AlignItems(ui.End).Children(func() {
 					ui.Column(c).Width(180).Gap(s.Space(1)).Children(func() {
 						kit.FieldLabel(c, s, T("目标名称"), "", "")
-						if kit.TextInput(c, s, &dd.Name, kit.InputOpts{ReadOnly: !canEdit}).Changed() {
+						if kit.TextInput(c, s, &dd.Name, kit.InputOpts{ReadOnly: !canEdit, Label: T("目标名称")}).Changed() {
 							ev.Changed = true
 						}
 					})
 					ui.Column(c).Grow(1).Basis(0).Gap(s.Space(1)).Children(func() {
 						kit.FieldLabel(c, s, T("目标目录路径"), "", "")
 						in, btn := kit.PathInput(c, s, &dd.TargetPath, T("浏览…"), !canEdit, false)
+						in.Label(T("目标目录路径"))
 						if in.Changed() {
 							ev.Changed = true
 						}
@@ -209,7 +210,9 @@ func DestinationBlock(c *ui.Context, s *theme.Spec, idx int, total int, taskKind
 
 						ui.Column(c).Gap(s.Space(1)).Children(func() {
 							kit.FieldLabel(c, s, T("删前确认阈值"), T("Mirror 保护机制"), T("目标现存文件 ≥ 10 且待删占比 ≥ 阈值时弹出确认；0% 为关闭，源空始终禁止删。"))
-							if kit.NumberUnitInput(c, s, &dd.ThresholdPct, "%", 96, false).Changed() {
+							in := kit.NumberUnitInput(c, s, &dd.ThresholdPct, "%", 96, false)
+							in.Label(T("删前确认阈值"))
+							if in.Changed() {
 								ev.Changed = true
 							}
 						})
