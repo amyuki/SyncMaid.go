@@ -29,7 +29,7 @@ type TransferProgress struct {
 	SourceFiles                        int
 	SourceEmpty                        bool
 
-	// In-memory runtime fields only; excluded from persisted run-history-go.json.
+	// In-memory runtime fields only; excluded from persisted history.jsonl and task_status.json.
 	SubStage           string `json:"-"`
 	ScanFiles          int    `json:"-"`
 	ScanDirs           int    `json:"-"`

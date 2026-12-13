@@ -85,6 +85,7 @@ func runApp(assets Assets) int {
 		}
 		ctrl.st.LocaleTag = cat.Tag()
 		ctrl.loadInitialState()
+		defer ctrl.closeHistoryStore()
 
 		act, err := winutil.StartActivation(install.Key, func() {
 			ctrl.dispatch(func() {
@@ -123,8 +124,9 @@ func (ctrl *Controller) loadInitialState() {
 		}
 	}
 
+	ctrl.closeHistoryStore()
 	ctrl.historyStore = appcore.LoadRunHistory(ctrl.install.Data)
-	ctrl.st.History = ctrl.historyStore.Data
+	ctrl.st.History = ctrl.historyStore.Snapshot()
 
 	lib, err := appcore.LoadSavedTasks(ctrl.install.Data)
 	if err != nil {
@@ -362,8 +364,12 @@ func (ctrl *Controller) actions() views.Actions {
 		OnRescanDryRun:  func() { ctrl.openDryRun() },
 		OnToggleExtChip: func(ext string) { ctrl.toggleExtChip(ext) },
 		OnRefreshHistory: func() {
-			ctrl.historyStore = appcore.LoadRunHistory(ctrl.install.Data)
-			ctrl.st.History = ctrl.historyStore.Data
+			if ctrl.historyStore != nil {
+				ctrl.st.History = ctrl.historyStore.Reload()
+			} else {
+				ctrl.historyStore = appcore.LoadRunHistory(ctrl.install.Data)
+				ctrl.st.History = ctrl.historyStore.Snapshot()
+			}
 		},
 		OnOpenHistoryFile: func() {
 			_ = mygo.Shell.OpenPath(filepath.Join(ctrl.install.Data, appcore.RunHistoryFile))
@@ -1052,5 +1058,12 @@ func (ctrl *Controller) shutdownWorkers() {
 	ctrl.stopActiveRun()
 	if ctrl.dryRunCancel != nil {
 		ctrl.dryRunCancel()
+	}
+	ctrl.closeHistoryStore()
+}
+
+func (ctrl *Controller) closeHistoryStore() {
+	if ctrl.historyStore != nil {
+		_ = ctrl.historyStore.Close()
 	}
 }

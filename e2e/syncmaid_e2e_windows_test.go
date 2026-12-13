@@ -296,8 +296,8 @@ func TestE2ETaskLifecyclePreviewRestartSyncAndLogWindow(t *testing.T) {
 	if got := readTestFile(t, filepath.Join(targetAll, "photo.jpg")); got != "img" {
 		t.Fatalf("photo.jpg = %q", got)
 	}
-	if _, err := os.Stat(filepath.Join(inst.dataDir, "run-history-go.json")); err != nil {
-		t.Fatalf("run-history-go.json missing: %v", err)
+	if _, err := os.Stat(filepath.Join(inst.dataDir, "history.jsonl")); err != nil {
+		t.Fatalf("history.jsonl missing: %v", err)
 	}
 
 	c.pressContains(win.ID, "link", "2个文件")

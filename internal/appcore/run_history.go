@@ -14,12 +14,15 @@ import (
 )
 
 const (
-	HistoryLimit      = 100
-	HistoryBytes      = 4 << 20
-	HistoryErrorBytes = 1024
-	HistoryPathBytes  = 512
-	HistoryStageBytes = 128
-	HistoryGoalLimit  = 256
+	HistoryLimit        = 100
+	HistoryBytes        = 4 << 20
+	HistoryMaxFileBytes = 1 << 20
+	HistoryMaxArchives  = 10
+	HistoryMaxLineBytes = 256 << 10
+	HistoryErrorBytes   = 1024
+	HistoryPathBytes    = 512
+	HistoryStageBytes   = 128
+	HistoryGoalLimit    = 256
 )
 
 type OutcomeState string
@@ -66,6 +69,11 @@ type RunHistoryData struct {
 	Version int
 	Latest  map[taskconfig.ID]RunRecord
 	Recent  []RunRecord
+}
+
+type TaskStatusSnapshot struct {
+	Version int                         `json:"Version"`
+	Latest  map[taskconfig.ID]RunRecord `json:"Latest"`
 }
 
 func HistoryText(s string, n int) string {
@@ -168,7 +176,7 @@ func ExecuteRecordedRun(h *RunHistoryStore, start RunRecord, startErr error, act
 	if h == nil {
 		return RunHistoryData{}, end, results, workErr, historyErr
 	}
-	return h.Data, end, results, workErr, historyErr
+	return h.Snapshot(), end, results, workErr, historyErr
 }
 
 func RunOutcome(r RunRecord) string {
