@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"syncmaid/internal/fileinventory"
 	"syncmaid/internal/taskconfig"
@@ -171,10 +172,23 @@ func RunMirrorSession(ctx context.Context, q ManualRequest, d ManualDestination,
 	if e = backend.CheckDirectoryConflicts(ctx, sourceInv.Directories(), targetBefore); e != nil {
 		return p, e
 	}
+	// Display-only estimate of the cleanup phase so live progress can cover the
+	// whole destination; deletion still uses the exact list collected below.
+	copyNotify := notify
+	if notify != nil {
+		estFiles, estDirs := estimateMirrorExtras(targetBefore, sourceInv)
+		if !caps.SupportsDirectories {
+			estDirs = 0
+		}
+		copyNotify = func(tp TransferProgress) {
+			tp.PlannedRemoveFiles, tp.PlannedRemoveDirs = estFiles, estDirs
+			notify(tp)
+		}
+	}
 	if copyFiles != nil {
-		p, e = copyFiles(ctx, q, AllFileRules(), notify)
+		p, e = copyFiles(ctx, q, AllFileRules(), copyNotify)
 	} else {
-		p, e = runManualWithSessionTarget(ctx, q, roots, sourceInv, targetBefore, notify, TransferIO{Copy: TransferCopier(d.VerifyContents), Publish: PublishTransfer}, AllFileRules())
+		p, e = runManualWithSessionTarget(ctx, q, roots, sourceInv, targetBefore, copyNotify, TransferIO{Copy: TransferCopier(d.VerifyContents), Publish: PublishTransfer}, AllFileRules())
 	}
 	if e != nil {
 		return p, e
@@ -190,6 +204,8 @@ func RunMirrorSession(ctx context.Context, q ManualRequest, d ManualDestination,
 			return p, e
 		}
 	}
+	p.PlannedRemoveFiles = len(paths)
+	p.PlannedRemoveDirs = len(extraDirs)
 	if len(paths) == 0 && len(extraDirs) == 0 {
 		dirty := dirtyMirrorDirs(p.Copied > 0, sourceInv, targetBefore, nil, roots.mtimeToleranceSeconds())
 		return p, backend.RestoreDirectories(ctx, sourceInv.Directories(), targetBefore, dirty)
@@ -248,8 +264,6 @@ func RunMirrorSession(ctx context.Context, q ManualRequest, d ManualDestination,
 		aborted             bool
 		actuallyRemoved     []string
 	)
-	p.PlannedRemoveFiles = len(paths)
-	p.PlannedRemoveDirs = len(extraDirs)
 	p.SubStage = ""
 	for _, rel := range paths {
 		if e = ctx.Err(); e != nil {
@@ -357,4 +371,27 @@ func RunMirrorSession(ctx context.Context, q ManualRequest, d ManualDestination,
 		}
 	}
 	return p, errors.Join(firstErr, restoreErr)
+}
+
+// estimateMirrorExtras counts target entries absent from the source listing
+// (case-insensitively). It is only a progress estimate, never a delete list.
+func estimateMirrorExtras(targetBefore, sourceInv *fileinventory.Inventory) (files, dirs int) {
+	seen := make(map[string]bool)
+	for _, f := range sourceInv.Files() {
+		seen[strings.ToLower(f.Path)] = true
+	}
+	for _, d := range sourceInv.Directories() {
+		seen[strings.ToLower(d.Path)] = true
+	}
+	for _, f := range targetBefore.Files() {
+		if !seen[strings.ToLower(f.Path)] {
+			files++
+		}
+	}
+	for _, d := range targetBefore.Directories() {
+		if !seen[strings.ToLower(d.Path)] {
+			dirs++
+		}
+	}
+	return files, dirs
 }

@@ -225,6 +225,23 @@ func ComputeProgressFraction(r syncengine.DestinationResult, stopping bool) floa
 		}
 		return clamp01(float64(p.Copied) / float64(p.Total))
 	}
+	// Mirror copies first, then cleans up. Both phases share one bar, weighted by
+	// planned file operations, so it fills once instead of restarting per phase.
+	// ponytail: one op = one unit ignores big copies vs cheap deletes; weight by measured rates if the bar visibly lags.
+	if rm := p.PlannedRemoveFiles + p.PlannedRemoveDirs; rm > 0 {
+		cp := p.PlannedCopyFiles
+		total := float64(cp + rm)
+		switch p.Stage {
+		case "移除多余文件", "清理多余空目录":
+			return clamp01(float64(cp+p.Removed+p.RemovedDirs) / total)
+		case "等待删除确认":
+			return float64(cp) / total
+		}
+		if cp > 0 {
+			return mirrorCopyFraction(p) * float64(cp) / total
+		}
+		return 0
+	}
 	if p.Stage == "等待删除确认" {
 		return 1
 	}
@@ -237,10 +254,7 @@ func ComputeProgressFraction(r syncengine.DestinationResult, stopping bool) floa
 	}
 	// Mirror copy phase with exact planned bytes/files.
 	if p.PlannedCopyFiles > 0 || p.PlannedCopyBytes > 0 {
-		if p.PlannedCopyBytes > 0 {
-			return clamp01(float64(p.Bytes) / float64(p.PlannedCopyBytes))
-		}
-		return clamp01(float64(p.Copied) / float64(p.PlannedCopyFiles))
+		return mirrorCopyFraction(p)
 	}
 	// Add-only or Move phase.
 	doneFiles := DestinationDoneFiles(p)
@@ -265,6 +279,16 @@ func ComputeProgressFraction(r syncengine.DestinationResult, stopping bool) floa
 		return clamp01(0.85*byteFrac + 0.15*fileFrac)
 	}
 	return fileFrac
+}
+
+func mirrorCopyFraction(p syncengine.TransferProgress) float64 {
+	if p.PlannedCopyBytes > 0 {
+		return clamp01(float64(p.Bytes) / float64(p.PlannedCopyBytes))
+	}
+	if p.PlannedCopyFiles > 0 {
+		return clamp01(float64(p.Copied) / float64(p.PlannedCopyFiles))
+	}
+	return 1
 }
 
 func clamp01(v float64) float64 {
