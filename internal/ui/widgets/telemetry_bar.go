@@ -86,8 +86,15 @@ func TelemetryBar(c *ui.Context, s *theme.Spec, snap *appcore.LiveRunSnapshot, T
 					TruncateMiddle().
 					Grow(1).
 					Basis(0)
-				if snap.Progress.Total > 0 {
-					counts := fmt.Sprintf("%d / %d %s", appcore.DestinationDoneFiles(snap.Progress), snap.Progress.Total, T("文件"))
+				pr := snap.Progress
+				counts := ""
+				if rm := pr.PlannedRemoveFiles + pr.PlannedRemoveDirs; rm > 0 && (pr.Stage == "移除多余文件" || pr.Stage == "清理多余空目录") {
+					// Cleanup phase: count what the bar is measuring, not the finished copy pass.
+					counts = fmt.Sprintf("%s %d / %d", T(pr.Stage), pr.Removed+pr.RemovedDirs, rm)
+				} else if pr.Total > 0 {
+					counts = fmt.Sprintf("%d / %d %s", appcore.DestinationDoneFiles(pr), pr.Total, T("文件"))
+				}
+				if counts != "" {
 					ui.Text(c, counts).Font(s.FontMono).FontFeatures("tnum").FontSize(11).TextColor(s.Colors.TextMuted).SingleLine()
 				}
 			})

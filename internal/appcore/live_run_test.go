@@ -81,6 +81,25 @@ func TestComputeProgressFractionMonotonicAcrossModes(t *testing.T) {
 	}
 }
 
+// Mirror copy -> confirm -> cleanup fills one bar without restarting.
+func TestComputeProgressFractionMirrorIsOverall(t *testing.T) {
+	steps := []syncengine.TransferProgress{
+		{Stage: "同步中", PlannedCopyFiles: 3, PlannedCopyBytes: 300, PlannedRemoveFiles: 1},
+		{Stage: "同步中", PlannedCopyFiles: 3, PlannedCopyBytes: 300, Bytes: 150, PlannedRemoveFiles: 1},
+		{Stage: "同步中", PlannedCopyFiles: 3, PlannedCopyBytes: 300, Bytes: 300, Copied: 3, PlannedRemoveFiles: 1},
+		{Stage: "等待删除确认", PlannedCopyFiles: 3, PlannedCopyBytes: 300, Bytes: 300, Copied: 3, PlannedRemoveFiles: 1},
+		{Stage: "移除多余文件", PlannedCopyFiles: 3, PlannedCopyBytes: 300, Bytes: 300, Copied: 3, PlannedRemoveFiles: 1},
+		{Stage: "移除多余文件", PlannedCopyFiles: 3, PlannedCopyBytes: 300, Bytes: 300, Copied: 3, PlannedRemoveFiles: 1, Removed: 1},
+	}
+	want := []float64{0, 0.375, 0.75, 0.75, 0.75, 1}
+	for i, p := range steps {
+		got := ComputeProgressFraction(syncengine.DestinationResult{State: syncengine.DestinationRunning, Progress: p}, false)
+		if got != want[i] {
+			t.Fatalf("step %d (%s) frac = %v, want %v", i, p.Stage, got, want[i])
+		}
+	}
+}
+
 func TestETAEstimatorWarmupPauseAndClamping(t *testing.T) {
 	id := taskconfig.NewID()
 	t0 := time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC)

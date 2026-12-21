@@ -992,3 +992,25 @@ func TestMirrorConsecutiveFailureFuse(t *testing.T) {
 		t.Fatalf("expected fuse at %d failures, got attempts=%d failed=%d", MaxConsecutiveFailures, attempts, progress.Failed)
 	}
 }
+
+func TestMirrorCopyProgressCarriesCleanupEstimate(t *testing.T) {
+	p, d := mirrorFixture(t)
+	var copyPlanned, removePlanned []int
+	_, err := RunMirrorWith(context.Background(), p, d, func(tp TransferProgress) {
+		switch tp.Stage {
+		case "同步中":
+			copyPlanned = append(copyPlanned, tp.PlannedRemoveFiles)
+		case "移除多余文件":
+			removePlanned = append(removePlanned, tp.PlannedRemoveFiles)
+		}
+	}, acceptMirror, RunManualFiltered, noRecycle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(copyPlanned) == 0 || copyPlanned[len(copyPlanned)-1] != 1 {
+		t.Fatalf("copy-phase PlannedRemoveFiles = %v, want estimate 1 (extra.txt)", copyPlanned)
+	}
+	if len(removePlanned) == 0 || removePlanned[0] != 1 {
+		t.Fatalf("cleanup PlannedRemoveFiles = %v, want 1", removePlanned)
+	}
+}
